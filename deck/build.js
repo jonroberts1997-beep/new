@@ -120,13 +120,14 @@ function statement({ t, sub, artName, args, left = false, notes: n, size = 48, k
   if (kicker) tr.unshift({ text: kicker, options: { fontFace: BF, fontSize: 28, color: C.clayD, breakLine: true } });
   T(s, tr, { x: tx, y: 0.95, w: 7.2, h: 3.45, fontFace: HF, fontSize: size, bold: true, color: C.forest, valign: "bottom", paraSpaceAfter: 6 });
   if (sub) T(s, sub, { x: tx, y: 4.65, w: 7.2, h: b - 4.65 - 0.1, color: C.char });
-  art(s, artName, ax, 1.45, 4.4, b - 1.45 - 0.3, args || []);
+  const asz = Math.min(3.7, b - 1.6 - 0.3);
+  art(s, artName, ax + (4.4 - asz) / 2, 1.6 + (b - 1.6 - 0.3 - asz) / 2, asz, asz, args || []);
   notes(s, n);
   return s;
 }
 function mantra({ t, sub, artName = "sprig", notes: n, size = 50 }) {
   const s = newSlide();
-  art(s, artName, (W - 4.0) / 2, 0.7, 4.0, 2.0);
+  art(s, artName, (W - 4.0) / 2, 0.7, 4.0, 1.95);
   T(s, t, { x: 1.0, y: 2.85, w: W - 2.0, h: 2.35, fontFace: HF, fontSize: size, bold: true, color: C.forest, align: "center", valign: "middle" });
   if (sub) T(s, sub, { x: 1.4, y: 5.35, w: W - 2.8, h: 1.0, color: C.grey, align: "center" });
   notes(s, n);
@@ -316,33 +317,33 @@ The big domino: A natural garden that feeds itself, built from a plan, is the ke
 A natural kitchen garden, built from a plan for your own yard, is the key to food you trust and a healthy life / family that feels secure, and it's only available through a clear system with someone guiding you: the Garden Blueprint."
 First-person version (what they say to themselves)
 "A natural kitchen garden, built from a plan for my own yard, is the key to growing food I trust and a healthy life + feeling secure, and the garden Blueprint with a guide is the way to get there."` });
-  statement({ t: "Suburbs north of Chicago", sub: "McDonald's, mac and cheese, hot dogs. Nobody in my family grew anything.", artName: "house",
+  statement({ t: "Where I started", sub: "Suburbs north of Chicago. McDonald's, mac and cheese, hot dogs. Nobody in my family grew anything. First in my family to go to college.", artName: "house", size: 48,
     notes: "Normal human. I grew up in the suburbs north of Chicago. Nobody in my family grew anything. I grew up on McDonald's, mac and cheese and hot dogs. I was the first person in my family to go to college, and I was always a little bit of a black sheep." });
-  statement({ t: "A handful of soil", sub: "The campus garden coordinator put it in my hand.", artName: "handSoil", left: true,
-    notes: "The awareness. At school, I met the campus garden coordinator. He walked me out to the garden, knelt down, and put a handful of soil in my hand. Then he told me what we're doing to it." });
-  statement({ t: "3,000 miles", sub: "A tomato, wrapped in plastic, traveling to get to me.", artName: "tomatoRoute", size: 60,
-    notes: "How the food system destroys the soil, how much energy it burns, and how a tomato ends up wrapped in plastic after traveling 3,000 miles to get to me." });
-  statement({ t: "And I felt sick.", sub: "I couldn't trust what I was putting in my body.", artName: "groceryBasket", left: true, size: 54,
-    notes: "And I felt sick.\nEvery time I walked into a grocery store, I felt like I was part of the problem. I couldn't trust what I was putting in my body. I felt overwhelmed and a little helpless with this huge system that has so much power over me…" });
-  mantra({ t: "What's the solution?", sub: "That lit a fire in me.", artName: "sproutQuestion",
-    notes: "That lit a fire in me, and one question: what's the solution?" });
-  statement({ t: "Take my power back", sub: "Learn to grow food myself, with the earth and with our health.", artName: "handsSeedling",
-    notes: "The journey.\nI decided that if I couldn't trust the food system, I had to take my power back and learn to grow food myself. In a way that works with the earth and with our health. That became my mission. I saw the challenge and the ultimate solution." });
-  statement({ t: "A complete failure", sub: "My mom's backyard. Nothing grew. The plants were stunted.", artName: "wilted", left: true,
-    notes: "The wall. I went home for summer break and started a garden in my mom's backyard. It was a complete failure. Nothing grew. The plants were stunted. And I felt like I was letting myself down." });
-  statement({ t: "Every video had a different answer", sub: "The more I learned, the more confused I got.", artName: "screens",
-    notes: "So I did what everyone does. I watched the videos. I read the books. I tried what worked for one person, then the opposite thing a different person swore by. Every video had a different answer, and the more I learned, the more confused I got." });
-  statement({ t: "Some weeks a harvest. Some weeks nothing.", sub: "New beds. New methods. Tilling, fertilizer, more products.", artName: "chaos", left: true,
-    notes: "I didn't know where to start, so I'd start something new. A new random bed and throw some seeds in hoping for the best. A new method. Tilling, fertilizer, more products. Some weeks I'd get a small harvest, and some weeks I'd have nothing. I never knew which it would be." });
-  statement({ t: "Maybe I'm just not cut out for it", sub: "I let it go to weeds and abandoned it.", artName: "weeds",
-    notes: "It was honestly a frustrating place to be. I thought maybe I just wasn't cut out for it. All that time and money, and I still wasn't feeding myself. I remember looking over the garden wondering what went wrong, and then I just let it go to weeds and abandoned it because I didn't know the next step." });
+  statement({ t: "A handful of soil changed everything", sub: "A tomato wrapped in plastic, traveling 3,000 miles to me. I couldn't trust what I was eating. What's the solution?", artName: "handSoil", left: true, size: 44,
+    notes: `The awareness. At school, I met the campus garden coordinator. He walked me out to the garden, knelt down, and put a handful of soil in my hand. Then he told me what we're doing to it. How the food system destroys the soil, how much energy it burns, and how a tomato ends up wrapped in plastic after traveling 3,000 miles to get to me.
+And I felt sick.
+Every time I walked into a grocery store, I felt like I was part of the problem. I couldn't trust what I was putting in my body. I felt overwhelmed and a little helpless with this huge system that has so much power over me\u2026
+That lit a fire in me, and one question: what's the solution?
+
+The journey.
+I decided that if I couldn't trust the food system, I had to take my power back and learn to grow food myself. In a way that works with the earth and with our health. That became my mission. I saw the challenge and the ultimate solution.` });
+  cards({ t: "Then I hit the wall", cols: 2, headSize: 30, items: [
+    { ic: "wilted", h: "A complete failure", b: "Mom's backyard. Nothing grew." },
+    { ic: "screens", h: "Videos disagreed", b: "More learning, more confusion." },
+    { ic: "chaos", h: "Hit or miss", b: "Some weeks a harvest, some nothing." },
+    { ic: "weeds", h: "Left it to weeds", b: "Maybe I wasn't cut out for it." }],
+    notes: `The wall. I went home for summer break and started a garden in my mom's backyard. It was a complete failure. Nothing grew. The plants were stunted. And I felt like I was letting myself down.
+So I did what everyone does. I watched the videos. I read the books. I tried what worked for one person, then the opposite thing a different person swore by. Every video had a different answer, and the more I learned, the more confused I got.
+I didn't know where to start, so I'd start something new. A new random bed and throw some seeds in hoping for the best. A new method. Tilling, fertilizer, more products. Some weeks I'd get a small harvest, and some weeks I'd have nothing. I never knew which it would be.
+
+It was honestly a frustrating place to be. I thought maybe I just wasn't cut out for it. All that time and money, and I still wasn't feeding myself. I remember looking over the garden wondering what went wrong, and then I just let it go to weeds and abandoned it because I didn't know the next step.` });
   chain({ t: "Years of learning", steps: [
     { ic: "icPin", h: "Campus garden", b: "Years under my mentor" }, { ic: "icRoad", h: "Farms", b: "In many states" }, { ic: "icHome", h: "Asheville", b: "Moving to a farm" }],
     notes: "The Journey Cont. After that season I quickly saw I could spend literally years trying to figure this out and still might not have success. So I went and studied under that mentor at the campus garden for years, and then worked on farms in many states learning the best systems for organic gardening and farming.\n\nThat journey took me to moving to a farm in Asheville." });
   {
     const s = newSlide();
-    title(s, "Everyone had the same thoughts");
-    const qs = ["“I don't think I can do this.”", "“I need more time.”", "“I need more space.”", "“I don't know where to start.”"];
+    title(s, "Friends all had the same thoughts");
+    const qs = ["\u201CI don't think I can do this.\u201D", "\u201CI need more time.\u201D", "\u201CI need more space.\u201D", "\u201CI don't know where to start.\u201D"];
     qs.forEach((q, i) => {
       const x = M + (i % 2) * 6.05, y = 2.0 + Math.floor(i / 2) * 2.35;
       s.addShape(pres.shapes.WEDGE_ROUND_RECT_CALLOUT || "wedgeRoundRectCallout", { x, y, w: 5.6, h: 1.75, fill: { color: i % 3 === 0 ? C.sageXL : C.clayXL }, line: { color: i % 3 === 0 ? C.sageXL : C.clayXL } });
@@ -350,45 +351,31 @@ First-person version (what they say to themselves)
     });
     notes(s, "The epiphany.\n\nFriends started asking me to help them start gardens at their homes. And I noticed something. Everyone had the same thoughts I'd had when I started.\n\"I don't think I can do this.\"\n\"I need more time.\"\n\"I need more space.\"\n\"I don't know where to start.\"");
   }
-  statement({ t: "You don't need a homestead.", sub: "Standing in a friend's front lawn, it hit me.", artName: "frontLawn", left: true,
-    notes: "One day I was standing in a friend's front lawn, planning their garden. And it hit me.\nNot everyone needs to buy land. Not everyone needs to work on a farm. You don't need a homestead." });
-  mantra({ t: "I didn't need more. I needed to start with what I had.", artName: "smallSprout", size: 46,
-    notes: "I'd spent years believing I needed more. More videos. More tilling and fertilizer. More space. More time. More money. I thought I'd have to buy a farm and quit my job to achieve this goal.\nI didn't need more. I needed to start with what I had. And so did my friend." });
-  cards({ t: "A clear system, in the right order", cols: 3, items: [
-    { ic: "icLeafDesign", h: "Rooted in nature" }, { ic: "icFamily", h: "Built around your life and goals" }, { ic: "icSpace", h: "Built for your space" }],
-    notes: "It was never another tip or hack. It was a clear system, in the right order, rooted in nature, built around my life, my goals and my space. And a regular lawn can grow an insane amount of food." });
-  cards({ t: "So I made it my goal to prove it", cols: 2, headSize: 30, items: [
-    { ic: "icSpace", h: "Small and easy to manage" }, { ic: "icHeartCarrot", h: "The healthiest food there is" },
-    { ic: "icSoil", h: "Regenerates the soil" }, { ic: "clock", h: "Fits into a real life" }].map((x) => (x.ic === "icHeartCarrot" ? { ...x, ic: "heartCarrot" } : x)),
-    notes: "The plan..proof. So I made it my goal to prove it. That small gardens, easy to manage, can grow the healthiest food there is, regenerate the soil, and fit into a real life." });
+  statement({ t: "I didn't need more. I needed to start with what I had.", sub: "You don't need a homestead. You need a clear system, in the right order, rooted in nature, built around your life.", artName: "frontLawn", left: true, size: 40,
+    notes: `One day I was standing in a friend's front lawn, planning their garden. And it hit me.
+Not everyone needs to buy land. Not everyone needs to work on a farm. You don't need a homestead.
+I'd spent years believing I needed more. More videos. More tilling and fertilizer. More space. More time. More money. I thought I'd have to buy a farm and quit my job to achieve this goal.
+I didn't need more. I needed to start with what I had. And so did my friend. It was never another tip or hack. It was a clear system, in the right order, rooted in nature, built around my life, my goals and my space. And a regular lawn can grow an insane amount of food.` });
   {
     const s = newSlide();
-    title(s, "The 50 by 50 foot plot");
+    title(s, "So I set out to prove it: the 50 by 50");
     art(s, "plot", M, 2.0, 3.9, 4.5);
     card(s, 5.0, 2.0, 3.55, 4.5); card(s, 8.85, 2.0, 3.75, 4.5, C.forest);
     T(s, [{ text: "Year 1", options: { fontFace: HF, fontSize: 36, bold: true, color: C.clayD, breakLine: true } }, { text: "Okay. Hard lesson: way too much compost." }], { x: 5.3, y: 2.3, w: 3.0, h: 3.9, paraSpaceAfter: 10 });
     T(s, [{ text: "Year 2", options: { fontFace: HF, fontSize: 36, bold: true, color: C.cream, breakLine: true } }, { text: "Fixed it. Grew most of my own produce.", options: { color: C.cream } }], { x: 9.15, y: 2.3, w: 3.2, h: 3.9, paraSpaceAfter: 10 });
-    notes(s, "I started with a 50 by 50 foot plot. The first year was okay, and I learned a hard lesson: you can over-fertilize and there was way too much compost added to the garden. The next year I fixed it. I grew most of my own produce for the year, and I was eating meals where I'd grown every ingredient. Crazy.");
+    notes(s, "The plan..proof. So I made it my goal to prove it. That small gardens, easy to manage, can grow the healthiest food there is, regenerate the soil, and fit into a real life.\nI started with a 50 by 50 foot plot. The first year was okay, and I learned a hard lesson: you can over-fertilize and there was way too much compost added to the garden. The next year I fixed it. I grew most of my own produce for the year, and I was eating meals where I'd grown every ingredient. Crazy.");
   }
   stats({ t: "Then I moved, and started from scratch", tiles: [
-    { ic: "icSpace", big: "40 × 40", label: "feet of plain grass", size: 44 }, { ic: "coin", big: "< $500", label: "to build", size: 44 },
-    { ic: "clock", big: "5–8 hrs", label: "a week", size: 44 }, { ic: "icLeafDesign", big: "Natural", label: "methods only", size: 44 }],
-    notes: "Then I moved, and I put the whole system to the test from scratch.\nA 40 by 40 foot patch of plain grass. Under $500. About 5 to 8 hours a week. Natural methods only." });
-  statement({ t: "Over 1,200 pounds of food", sub: "First season. More than I'd grown in the last two years. While working full time.", artName: "basket", size: 54,
-    notes: "It grew over 1,200 pounds of food. In its first season, it grew more than I'd grown in the last two years. And I did it while working full time and teaching others the same thing." });
+    { ic: "icSpace", big: "40 \u00D7 40", label: "feet of plain grass", size: 44 }, { ic: "coin", big: "< $500", label: "to build", size: 44 },
+    { ic: "clock", big: "5\u20138 hrs", label: "a week", size: 44 }, { ic: "icBasket", big: "1,200+", label: "lbs in the first season", size: 44 }],
+    notes: "Then I moved, and I put the whole system to the test from scratch.\nA 40 by 40 foot patch of plain grass. Under $500. About 5 to 8 hours a week. Natural methods only.\nIt grew over 1,200 pounds of food. In its first season, it grew more than I'd grown in the last two years. And I did it while working full time and teaching others the same thing." });
   photos({ t: "Before and after", boxes: [["[BEFORE PHOTO]", "Plain grass"], ["[AFTER PHOTO]", "Full garden"]], notes: "[Before and after photos.]" });
-  statement({ t: "Now I know exactly what to do", sub: "My food comes from my yard. Calm, capable and secure.", artName: "handsSeedling", left: true,
-    notes: "The transformation. Now I walk outside and I know exactly what to do. My food comes from my yard. I know where it came from. I feel calm, capable, and secure." });
-  cards({ t: "I see that same life for you", cols: 2, headSize: 30, items: [
+  cards({ t: "Now I know exactly what to do. I see that life for you.", cols: 2, headSize: 30, items: [
     { ic: "icBasket", h: "A backyard that feeds your family" }, { ic: "icKid", h: "Kids who know where food comes from" },
     { ic: "icNeighbors", h: "Neighbors asking what you're doing" }, { ic: "growUp", h: "A system that gets easier every year" }],
-    notes: "And I see that same life for you: a backyard that feeds your family, kids who know where their food comes from, neighbors asking what you're doing, and a system that gets easier every year." });
-  statement({ t: "Someone put soil in my hand. I want to be that for you.", artName: "handSoil", size: 44,
-    notes: "Somebody walked me out to a garden and put soil in my hand, and it changed my life. I want to be that for you." });
-  mantra({ t: "A natural garden at home is the key to food you trust, good health and peace of mind.", artName: "sprig", size: 44,
-    notes: "The Big Domino, on a slide, said plainly.\n\n\"A natural garden at home is the key to food you trust, good health and peace of mind.\"" });
-  statement({ t: "The step-by-step Garden Blueprint is how you build it.", artName: "blueprint", size: 46,
-    notes: "\"And the step by step Garden Blueprint is how you build it.\"" });
+    notes: "The transformation. Now I walk outside and I know exactly what to do. My food comes from my yard. I know where it came from. I feel calm, capable, and secure.\nAnd I see that same life for you: a backyard that feeds your family, kids who know where their food comes from, neighbors asking what you're doing, and a system that gets easier every year.\nSomebody walked me out to a garden and put soil in my hand, and it changed my life. I want to be that for you." });
+  mantra({ t: "A natural garden at home is the key to food you trust, good health and peace of mind.", sub: "The step-by-step Garden Blueprint is how you build it.", artName: "blueprint", size: 38,
+    notes: "The Big Domino, on a slide, said plainly.\n\n\"A natural garden at home is the key to food you trust, good health and peace of mind.\"\n\"And the step by step Garden Blueprint is how you build it.\"" });
 
   // ---------------- KEY 1 ----------------
   sec("Key 1: The Garden Blueprint");
@@ -818,39 +805,38 @@ Most sales happen after the price, so keep selling through the Q&A.` });
   statement({ t: "When you join Radical Gardening, this is what you get", artName: "gift", size: 46,
     notes: "Step 3. Language rules from here on\nSay \"when you join\" or \"when you invest,\" never \"if.\"\nSay \"free\" for everything that comes on top of the membership.\nAsk \"are you getting this?\" after every piece. Russell asks 35 to 40 times in an offer.\n\nStep 4. Build the stack, one piece at a time (1:03 to 1:12)\nFor each piece: name it, say what it does in one sentence, name the worry it answers, give 15 seconds of proof, ask a trial close, then restack. Spend about a minute per piece. Do not go lesson by lesson through the curriculum. If you do, it sounds like signing up for school and they stop wanting it.\n\n\"When you join the Radical Gardening, this is what you get.\"" });
 
-  const STACK = ["Masterclass", "Design review", "Weekly live calls", "Daily community", "Garden Toolkit"];
-  function stackSlide({ kicker, name, line, value, ic, list, cur, total, totalLabel = "Total value so far", notes: n, extra }) {
+  const STACK = [["icMasterclass", "Masterclass"], ["icReview", "Design review"], ["icLive", "Weekly live calls"], ["icCommunity", "Daily community"], ["icToolkit", "Garden Toolkit"]];
+  function stackSlide({ kicker, name, line, value, ic, list, cur, total, photo, notes: n, extra }) {
     const s = newSlide();
-    art(s, ic, M, 0.55, 1.3, 1.3);
-    T(s, kicker, { x: M + 1.55, y: 0.85, w: 5.5, h: 0.6, bold: true, color: C.clayD, valign: "middle" });
-    T(s, name, { x: M, y: 2.05, w: 6.9, h: 1.65, fontFace: HF, fontSize: 44, bold: true, color: C.forest, valign: "bottom" });
-    T(s, line, { x: M, y: 3.85, w: 6.9, h: 1.5 });
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.55, w: 3.6, h: 0.85, fill: { color: C.clay }, rectRadius: 0.42, line: { color: C.clay } });
-    T(s, value, { x: M, y: 5.55, w: 3.6, h: 0.85, fontFace: HF, fontSize: 34, bold: true, color: C.paper, align: "center", valign: "middle" });
+    art(s, ic, M, 0.55, 1.2, 1.2);
+    T(s, kicker, { x: M + 1.45, y: 0.8, w: 4.6, h: 0.7, bold: true, color: C.clayD, valign: "middle" });
+    T(s, name, { x: M, y: 1.8, w: 5.85, h: 1.85, fontFace: HF, fontSize: 40, bold: true, color: C.forest, valign: "bottom" });
+    T(s, line, { x: M, y: 3.8, w: 5.85, h: 1.55 });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.6, w: 3.2, h: 0.85, fill: { color: C.clay }, rectRadius: 0.42, line: { color: C.clay } });
+    T(s, value, { x: M, y: 5.6, w: 3.2, h: 0.85, fontFace: HF, fontSize: 34, bold: true, color: C.paper, align: "center", valign: "middle" });
     if (extra) extra(s);
-    const cx = 8.05, cy = 1.45, cw = 4.55, ch = 5.0;
-    card(s, cx, cy, cw, ch, C.sageXL);
-    T(s, "Your stack", { x: cx + 0.3, y: cy + 0.2, w: cw - 0.6, h: 0.5, bold: true, color: C.grey });
-    list.forEach((it, i) => {
-      const y = cy + 0.8 + i * 0.52;
-      const on = i === cur;
-      dot(s, cx + 0.32, y + 0.13, on ? C.clay : C.forest, 0.22);
-      T(s, it, { x: cx + 0.7, y, w: cw - 1.0, h: 0.5, bold: on, color: on ? C.clayD : C.char, valign: "middle" });
+    placeholder(s, photo, 6.95, 1.35, 5.65, 3.45, "Photo or screenshot");
+    const cy = 5.05, ch = 1.5;
+    card(s, 6.95, cy, 5.65, ch, C.sageXL);
+    T(s, "What you get", { x: 7.2, y: cy + 0.12, w: 3.0, h: 0.5, bold: true, color: C.grey });
+    list.forEach(([lic], k) => {
+      const ix = 7.2 + k * 0.62, iy = cy + 0.72;
+      if (k === cur) s.addShape(pres.shapes.OVAL, { x: ix - 0.05, y: iy - 0.05, w: 0.6, h: 0.6, fill: { color: C.clayXL }, line: { color: C.clay, width: 2.5 } });
+      art(s, lic, ix, iy, 0.5, 0.5);
     });
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: cx + 0.2, y: cy + ch - 1.45, w: cw - 0.4, h: 1.25, fill: { color: C.forest }, rectRadius: 0.15, line: { color: C.forest } });
-    T(s, [{ text: totalLabel, options: { color: C.sageXL, breakLine: true } }, { text: total, options: { fontFace: HF, fontSize: 40, bold: true, color: C.cream } }], { x: cx + 0.35, y: cy + ch - 1.42, w: cw - 0.7, h: 1.2, valign: "middle", align: "center" });
+    T(s, [{ text: "Total value", options: { color: C.grey, breakLine: true } }, { text: total, options: { fontFace: HF, fontSize: 40, bold: true, color: C.forest } }], { x: 10.2, y: cy + 0.1, w: 2.25, h: ch - 0.2, align: "right", valign: "middle" });
     notes(s, n);
     return s;
   }
-  stackSlide({ kicker: "PIECE 1 OF 5", name: "The Garden Blueprint Masterclass", line: "Step-by-step lessons for Design, Build, Plant, Tend, in the right order.", value: "$497 value", ic: "icMasterclass", list: STACK.slice(0, 1), cur: 0, total: "$497",
+  stackSlide({ kicker: "PIECE 1 OF 5", photo: "[PHOTO: Masterclass lesson]", name: "The Garden Blueprint Masterclass", line: "Step-by-step lessons for Design, Build, Plant, Tend, in the right order.", value: "$497 value", ic: "icMasterclass", list: STACK.slice(0, 1), cur: 0, total: "$497",
     notes: "1. The Garden Blueprint Masterclass ($497)\n\"Step-by-step lessons for the four steps, Design, Build, Plant, Tend, in the right order, so you always know your next move.\"\n\nTrial close: \"Are you getting this?\"" });
-  stackSlide({ kicker: "PIECE 2 OF 5", name: "The design review", line: "Post photos and videos of your yard. I give feedback so it fits your land.", value: "$297 value", ic: "icReview", list: STACK.slice(0, 2), cur: 1, total: "$794",
+  stackSlide({ kicker: "PIECE 2 OF 5", photo: "[PHOTO: a design review post]", name: "The design review", line: "Post photos and videos of your yard. I give feedback so it fits your land.", value: "$297 value", ic: "icReview", list: STACK.slice(0, 2), cur: 1, total: "$794",
     notes: "2. The design review ($297)\n\"You send me photos, videos of your lawn, post them in the community, and I give you feedback so your design fits your land, not someone else's.\"\n\nPlant the limit (piece 2): say it plainly so they notice it. \"In the membership, I review your yard in the community. You post it and I give you feedback.\" You will release this limit in the bonus, so only plant one you can really release. Do not give everyone a live 1:1 call in the core stack, or there is nothing left to release.\n\nRestack: \"That means you get the Garden Blueprint and the design review. Now, what else do you need to be successful? I want to make sure you have no excuses.\" Voice the answer yourself (\"Oh, what about...?\"), then introduce the next piece as the answer.\n\nTrial close: \"If you had a design for your yard before you dug, would that save you a season? Type yes.\"" });
   quote({ q: "I look back at my yard and I could not be any prouder!", name: "Natalia", detail: "“I can't believe how much I've learned in this program I can take with me anywhere”", size: 40,
     notes: "Story after piece 2. Toward pleasure: Natalia\n\"I look back at my yard and I could not be any prouder!\" and \"I cant believe how much I've learned in this program I can take with me anywhere\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
-  stackSlide({ kicker: "PIECE 3 OF 5", name: "Weekly live group call", line: "Every week, live. Ask me anything and see other people's gardens.", value: "$997 value", ic: "icLive", list: STACK.slice(0, 3), cur: 2, total: "$1,791",
+  stackSlide({ kicker: "PIECE 3 OF 5", photo: "[PHOTO: a live group call]", name: "Weekly live group call", line: "Every week, live. Ask me anything and see other people's gardens.", value: "$997 value", ic: "icLive", list: STACK.slice(0, 3), cur: 2, total: "$1,791",
     notes: "3. Weekly live group call ($997)\n\"Every week we get on a live call together. You ask me anything, and you see other people's yards and gardens.\"\n\nRestack: \"That means you get the Garden Blueprint, the design review and the weekly live calls. Now, what else do you need to be successful?\"\n\nTrial close: \"Does that make sense?\"" });
-  stackSlide({ kicker: "PIECE 4 OF 5", name: "The community, with me answering daily", line: "I'm in there every day, so you're never stuck waiting for the next call.", value: "$697 value", ic: "icCommunity", list: STACK.slice(0, 4), cur: 3, total: "$2,488",
+  stackSlide({ kicker: "PIECE 4 OF 5", photo: "[PHOTO: the community feed]", name: "The community, with me answering daily", line: "I'm in there every day, so you're never stuck waiting for the next call.", value: "$697 value", ic: "icCommunity", list: STACK.slice(0, 4), cur: 3, total: "$2,488",
     notes: "4. The community, with me answering daily ($697)\n\"The community is its own thing. I'm in there every day answering your questions, so you're never stuck waiting for the next call.\"\n\nTrial close: \"If someone answered your questions every day, would you stick with it? Type 'yes.'\"" });
   quote({ q: "I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him.", name: "Jessica", size: 32,
     notes: "Story after piece 4. Away from pain: Jessica\n\"I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
@@ -903,13 +889,14 @@ Most sales happen after the price, so keep selling through the Q&A.` });
     T(s, [{ text: "Total value", options: { color: C.sageXL, breakLine: true } }, { text: "$2,696", options: { fontFace: HF, fontSize: 56, bold: true, color: C.cream } }], { x: 8.8, y: 2.4, w: 3.6, h: 2.7, align: "center", valign: "middle" });
     notes(s, "Restack the whole thing once more. \"So the membership is the Blueprint, the design review, the weekly live calls, the community with me answering daily, and the Garden Toolkit.\"\n\nTrial closes (use two or three between pieces):\n\"If you had a design for your yard before you dug, would that save you a season? Type yes.\"\n\"If someone answered your questions every day, would you stick with it? Type 'yes.'\"\n\"Would it help to know exactly what to plant each month? Yes or yes?\"\n\"Are you getting this?\"\nRussell asks 35 to 40 trial closes across the offer. Add one after every piece, every story and every restack: \"Does that make sense?\" \"Type yes if you want that.\" \"Are you with me?\"");
   }
-  const BON = ["Membership", "Workbook", "Your First Week", "1:1 planning"];
-  stackSlide({ kicker: "BONUS 1", name: "The Garden Blueprint Workbook", line: "The workbook I promised at the start. It walks you through the whole process.", value: "$47 value", ic: "icWorkbook", list: BON.slice(0, 2), cur: 1, total: "$2,743",
+  const BON = [["gift", "Membership"], ["icWorkbook", "Workbook"], ["icWins", "Your First Week"], ["ic1on1", "1:1 planning"]];
+  stackSlide({ kicker: "BONUS 1", photo: "[PHOTO: workbook cover]", name: "The Garden Blueprint Workbook", line: "The workbook I promised at the start. It walks you through the whole process.", value: "$47 value", ic: "icWorkbook", list: BON.slice(0, 2), cur: 1, total: "$2,743",
     notes: "Step 6. Bonuses (1:12 to 1:13)\nThese are the \"no-brainer\" layer.\n\nThe Garden Blueprint Workbook ($47): The workbook you teased at the start. It walks them through the whole process." });
-  stackSlide({ kicker: "BONUS 2", name: "Your First Week: 3 Quick Wins", line: "Yard walk video, intake and a kickoff call, delivered the day you join.", value: "$97 value", ic: "icWins", list: BON.slice(0, 3), cur: 2, total: "$2,840",
-    extra: (s) => { s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 4.55, y: 5.55, w: 3.25, h: 0.85, fill: { color: C.paper }, rectRadius: 0.1, line: { color: C.clay, width: 2, dashType: "dash" } }); T(s, "[Turnaround: ___]", { x: 4.6, y: 5.55, w: 3.15, h: 0.85, bold: true, color: C.clayD, align: "center", valign: "middle" }); },
+  stackSlide({ kicker: "BONUS 2", photo: "[PHOTO: yard walk video still]", name: "Your First Week: 3 Quick Wins", line: "Yard walk video, intake and a kickoff call, delivered the day you join.", value: "$97 value", ic: "icWins", list: BON.slice(0, 3), cur: 2, total: "$2,840",
+    extra: (s) => { s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 4.1, y: 5.6, w: 2.65, h: 0.85, fill: { color: C.paper }, rectRadius: 0.1, line: { color: C.clay, width: 2, dashType: "dash" } }); T(s, "[Turnaround?]", { x: 4.1, y: 5.6, w: 2.65, h: 0.85, bold: true, color: C.clayD, align: "center", valign: "middle" }); },
+
     notes: "Your First Week: 3 Quick Wins ($97): Yard walk video, intake and a short kickoff call booked. Delivered the day they join.\n\nSpeed: Speed outsells size. Tie one bonus to something that happens right away: \"The moment you join, you get Your First Week. By tomorrow you can have your yard walk filmed and posted, and you'll have feedback on it [confirm your real turnaround].\"" });
-  stackSlide({ kicker: "BONUS 3", name: "1:1 planning session with me", line: "For annual members. Capped at 5 people.", value: "$197 value", ic: "ic1on1", list: BON, cur: 3, total: "$3,037",
+  stackSlide({ kicker: "BONUS 3", photo: "[PHOTO: a 1:1 planning session]", name: "1:1 planning session with me", line: "For annual members. Capped at 5 people.", value: "$197 value", ic: "ic1on1", list: BON, cur: 3, total: "$3,037",
     notes: "Annual members: 1:1 planning session with you ($197). Releases the limit from piece 2. Cap it at 5." });
   stats({ t: "Total value: more than $3,000", tiles: [
     { ic: "icLive", big: "$2,488", label: "The four core pieces", size: 44 },
