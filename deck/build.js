@@ -201,13 +201,17 @@ function photos({ t, boxes, notes: n, strip }) {
   notes(s, n);
   return s;
 }
-function quote({ q, name, detail, notes: n, size = 36, vid = true, artName }) {
+function quote({ q, name, detail, notes: n, size = 36, vid = true, artName, close }) {
   const s = newSlide();
   const qw = vid ? 6.2 : 11.0;
   T(s, "“", { x: M - 0.05, y: 0.35, w: 1.2, h: 1.3, fontFace: HF, fontSize: 110, bold: true, color: C.ochre });
   T(s, q, { x: M, y: 1.55, w: qw, h: 3.75, fontFace: HF, fontSize: size, italic: true, color: C.forest, valign: "middle" });
   T(s, [{ text: name, options: { bold: true, color: C.clayD, breakLine: !!detail } }, ...(detail ? [{ text: detail, options: { color: C.grey } }] : [])], { x: M, y: 5.45, w: qw, h: 1.0 });
   if (vid) video(s, 7.4, 1.75, 5.2);
+  if (close) {
+    T(s, "Imagine that was you.", { x: 7.4, y: 4.95, w: 5.2, h: 0.6, fontFace: HF, fontSize: 30, italic: true, color: C.forest, valign: "middle" });
+    chat(s, "Type \u201Cyes\u201D", 7.4, 5.7);
+  }
   if (artName && !vid) art(s, artName, 9.6, 4.6, 3.0, 2.0);
   notes(s, n);
   return s;
@@ -823,6 +827,18 @@ Step 1. Recap slide (0:59 to 1:01)\n\nTonight we covered three things.\nThe plan
   statement({ t: "When you join Radical Gardening, this is what you get", artName: "gift", size: 46,
     notes: "Step 3. Language rules from here on\nSay \"when you join\" or \"when you invest,\" never \"if.\"\nSay \"free\" for everything that comes on top of the membership.\nAsk \"are you getting this?\" after every piece. Russell asks 35 to 40 times in an offer.\n\nStep 4. Build the stack, one piece at a time (1:03 to 1:12)\nFor each piece: name it, say what it does in one sentence, name the worry it answers, give 15 seconds of proof, ask a trial close, then restack. Spend about a minute per piece. Do not go lesson by lesson through the curriculum. If you do, it sounds like signing up for school and they stop wanting it.\n\n\"When you join the Radical Gardening, this is what you get.\"" });
 
+  function restackSlide(t, items, total, n) {
+    const s = newSlide();
+    title(s, t);
+    items.forEach(([ic, tx], i) => {
+      const y = 1.85 + i * 0.86;
+      art(s, ic, M, y, 0.72, 0.72);
+      T(s, tx, { x: M + 1.0, y, w: 6.9, h: 0.72, fontSize: 30, bold: true, color: C.forest, valign: "middle" });
+    });
+    card(s, 8.6, 2.3, 4.0, 2.9, C.forest);
+    T(s, [{ text: "Total value so far", options: { color: C.sageXL, breakLine: true } }, { text: total, options: { fontFace: HF, fontSize: 56, bold: true, color: C.cream } }], { x: 8.8, y: 2.4, w: 3.6, h: 2.7, align: "center", valign: "middle" });
+    notes(s, n);
+  }
   const STACK = [["icMasterclass", "Masterclass"], ["icReview", "Design review"], ["icLive", "Weekly live calls"], ["icCommunity", "Daily community"], ["icToolkit", "Garden Toolkit"]];
   function stackSlide({ kicker, name, line, value, ic, list, cur, total, photo, notes: n, extra }) {
     const s = newSlide();
@@ -850,14 +866,18 @@ Step 1. Recap slide (0:59 to 1:01)\n\nTonight we covered three things.\nThe plan
     notes: "1. The Garden Blueprint Masterclass ($497)\n\"Step-by-step lessons for the four steps, Design, Build, Plant, Tend, in the right order, so you always know your next move.\"\n\nTrial close: \"Are you getting this?\"" });
   stackSlide({ kicker: "INCLUDED  ·  2 OF 5", photo: "[PHOTO: a design review post]", name: "The design review", line: "Post photos and videos of your yard. I give feedback so it fits your land.", value: "$297 value", ic: "icReview", list: STACK.slice(0, 2), cur: 1, total: "$794",
     notes: "2. The design review ($297)\n\"You send me photos, videos of your lawn, post them in the community, and I give you feedback so your design fits your land, not someone else's.\"\n\nPlant the limit (piece 2): say it plainly so they notice it. \"In the membership, I review your yard in the community. You post it and I give you feedback.\" You will release this limit in the bonus, so only plant one you can really release. Do not give everyone a live 1:1 call in the core stack, or there is nothing left to release.\n\nRestack: \"That means you get the Garden Blueprint and the design review. Now, what else do you need to be successful? I want to make sure you have no excuses.\" Voice the answer yourself (\"Oh, what about...?\"), then introduce the next piece as the answer.\n\nTrial close: \"If you had a design for your yard before you dug, would that save you a season? Type yes.\"" });
-  quote({ q: "I look back at my yard and I could not be any prouder!", name: "Natalia", detail: "“I can't believe how much I've learned in this program I can take with me anywhere”", size: 40,
-    notes: "Story after piece 2. Toward pleasure: Natalia\n\"I look back at my yard and I could not be any prouder!\" and \"I cant believe how much I've learned in this program I can take with me anywhere\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
   stackSlide({ kicker: "INCLUDED  ·  3 OF 5", photo: "[PHOTO: a live group call]", name: "Weekly live group call", line: "Every week, live. Ask me anything and see other people's gardens.", value: "$997 value", ic: "icLive", list: STACK.slice(0, 3), cur: 2, total: "$1,791",
     notes: "3. Weekly live group call ($997)\n\"Every week we get on a live call together. You ask me anything, and you see other people's yards and gardens.\"\n\nRestack: \"That means you get the Garden Blueprint, the design review and the weekly live calls. Now, what else do you need to be successful?\"\n\nTrial close: \"Does that make sense?\"" });
+  quote({ close: true, q: "I look back at my yard and I could not be any prouder!", name: "Natalia", detail: "“I can't believe how much I've learned in this program I can take with me anywhere”", size: 40,
+    notes: "Proof block, story 1 of 3. Toward pleasure: Natalia\n\"I look back at my yard and I could not be any prouder!\" and \"I cant believe how much I've learned in this program I can take with me anywhere\"\n\nTrial close: \"Imagine that was you. Type yes if you want that.\"" });
+  quote({ close: true, q: "I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him.", name: "Jessica", size: 32,
+    notes: "Proof block, story 2 of 3. Away from pain: Jessica\n\"I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him\"\n\nTrial close: \"Imagine that was you. Type yes if you want that.\"" });
+  quote({ close: true, q: "It already feels rewarding.", name: "Massimo", detail: "Broadforking compacted sand, and eating the early harvests", size: 44,
+    notes: "Proof block, story 3 of 3. Time, space or money: Massimo\nBroadforking compacted sand, \"it already feels rewarding,\" and eating the early harvests\n\nTrial close: \"Imagine that was you. Type yes if you want that.\"" });
+  restackSlide("So far, you get…", [["icMasterclass", "The Garden Blueprint Masterclass"], ["icReview", "The design review"], ["icLive", "The weekly live calls"]], "$1,791",
+    "Restack: \"That means you get the Garden Blueprint, the design review and the weekly live calls. Now, what else do you need to be successful? I want to make sure you have no excuses.\" Voice the answer yourself (\"Oh, what about...?\"), then introduce the next piece as the answer.");
   stackSlide({ kicker: "INCLUDED  ·  4 OF 5", photo: "[PHOTO: the community feed]", name: "The community, with me answering daily", line: "I'm in there every day, so you're never stuck waiting for the next call.", value: "$697 value", ic: "icCommunity", list: STACK.slice(0, 4), cur: 3, total: "$2,488",
     notes: "4. The community, with me answering daily ($697)\n\"The community is its own thing. I'm in there every day answering your questions, so you're never stuck waiting for the next call.\"\n\nTrial close: \"If someone answered your questions every day, would you stick with it? Type 'yes.'\"" });
-  quote({ q: "I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him.", name: "Jessica", size: 32,
-    notes: "Story after piece 4. Away from pain: Jessica\n\"I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
   {
     const s = newSlide();
     art(s, "icToolkit", M, 0.55, 1.3, 1.3);
@@ -878,8 +898,6 @@ Step 1. Recap slide (0:59 to 1:01)\n\nTonight we covered three things.\nThe plan
     T(s, [{ text: "Total value so far:  ", options: { color: C.sageXL } }, { text: "$2,696", options: { fontFace: HF, fontSize: 36, bold: true, color: C.cream } }], { x: M, y: 5.7, w: 11.85, h: 0.85, align: "center", valign: "middle" });
     notes(s, "5. The Garden Toolkit: four separate tools, one slide, all free\n\"Four tools, and you get all of them free. The Seasonal Planting Calendar ($47) tells you what to plant and when. The Crop Planning tool ($47) lays out your beds. The Crop Library ($47) has the how-to for each crop. The Seasonal Rhythm Guide ($67) shows what to do each month.\"\n\nToolkit slide: keep the four tools separate, each with its own line and its own honest value, all on one slide with FREE across it. Say them in one breath, about 8 seconds. Do not teach any of them. Ask \"Are you getting this?\" and move on.\n\nAfter piece 5: \"That means you get the Blueprint, the design review, the weekly live calls, the community where I answer every day, and the four tools in the Garden Toolkit.\"\n\nTrial close: \"Would it help to know exactly what to plant each month? Yes or yes?\"");
   }
-  quote({ q: "It already feels rewarding.", name: "Massimo", detail: "Broadforking compacted sand, and eating the early harvests", size: 44,
-    notes: "Story after piece 5. Time, space or money: Massimo\nBroadforking compacted sand, \"it already feels rewarding,\" and eating the early harvests\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
   {
     const s = newSlide();
     title(s, "What you can stop paying for");
