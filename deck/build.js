@@ -214,7 +214,7 @@ function quote({ q, name, detail, notes: n, size = 36, vid = true, artName }) {
 }
 function divider({ kicker, t, sub, notes: n, size = 64 }) {
   const s = newSlide("divider");
-  T(s, kicker, { x: M, y: 1.55, w: 8.0, h: 0.55, bold: true, color: C.sageL, charSpacing: 1 });
+  if (kicker) T(s, kicker, { x: M, y: 1.55, w: 8.0, h: 0.55, bold: true, color: C.sageL, charSpacing: 1 });
   T(s, t, { x: M, y: 2.15, w: 8.4, h: 2.3, fontFace: HF, fontSize: size, bold: true, color: C.cream, valign: "middle" });
   if (sub) T(s, sub, { x: M, y: 4.6, w: 7.8, h: 1.8, color: C.sageXL });
   art(s, "sprigLight", 9.0, 1.4, 3.6, 4.9);
@@ -277,7 +277,7 @@ async function build() {
     });
     notes(s, "Expectations and the promise.\n\n\"In 90 minutes you'll see the 3 keys to a garden that feeds a family, and the plan I used to turn a weed patch into over 1,200 pounds of food.\"");
   }
-  cards({ t: "What tonight is", cols: 2, items: [
+  cards({ t: "What you get tonight", cols: 2, items: [
     { ic: "icRoad", h: "If it's a fit", b: "At the end: how to work with me." },
     { ic: "icPlan", h: "Either way", b: "You still leave with a solid plan." }],
     notes: "Say what tonight is. \"At the end I'll show you how to work with me if it's a fit. If it isn't, you still leave with a solid plan.\"" });
@@ -312,13 +312,13 @@ async function build() {
     chat(s, "Type 1, 2 or 3 in the chat", M, 5.85, 6.4);
     notes(s, "Poll. \"Type 1 if you're just starting from scratch, 2 if you've tried and got stuck, 3 if you already grow and want to improve.\" Read a few answers aloud, then tell each group what they'll get tonight.");
   }
-  statement({ t: "How it all started", sub: "Why I believe in this so much.", artName: "handSoil",
-    notes: "Bridge. \"To show you why I believe in this so much, I need to tell you how it started.\"" });
 
   // ---------------- ORIGIN STORY ----------------
   sec("Origin story");
-  divider({ kicker: "ORIGIN STORY  ·  0:05–0:17", t: "Origin story", sub: "How it started",
-    notes: `Origin story: the epiphany bridge (0:05 to 0:17, 12 minutes)
+  divider({ kicker: "", size: 50, t: "The Path to a Garden That Feeds Your Family", sub: "How it all started",
+    notes: `Bridge. "To show you why I believe in this so much, I need to tell you how it started."
+
+Origin story: the epiphany bridge (0:05 to 0:17, 12 minutes)
 This story has one job: make them feel why you believe the Big Domino. Russell's rule is emotion first. Go back to when you were a normal person, before you were obsessed, and tell the moment that changed you. Leave out the technical talk. Some people will be ready to buy by the end of this story alone. They need to see themselves in this story
 
 The big domino: A natural garden that feeds itself, built from a plan, is the key to food you trust and health. The Garden Blueprint is how you get it.
@@ -350,7 +350,7 @@ It was honestly a frustrating place to be. I thought maybe I just wasn't cut out
     notes: "The Journey Cont. After that season I quickly saw I could spend literally years trying to figure this out and still might not have success. So I went and studied under that mentor at the campus garden for years, and then worked on farms in many states learning the best systems for organic gardening and farming.\n\nThat journey took me to moving to a farm in Asheville." });
   {
     const s = newSlide();
-    title(s, "Friends all had the same thoughts");
+    title(s, "Sound familiar?");
     const qs = ["\u201CI don't think I can do this.\u201D", "\u201CI need more time.\u201D", "\u201CI need more space.\u201D", "\u201CI don't know where to start.\u201D"];
     qs.forEach((q, i) => {
       const x = M + (i % 2) * 6.05, y = 2.0 + Math.floor(i / 2) * 2.35;
@@ -387,7 +387,7 @@ I didn't need more. I needed to start with what I had. And so did my friend. It 
 
   // ---------------- KEY 1 ----------------
   sec("Key 1: The Garden Blueprint");
-  divider({ kicker: "KEY 1  ·  0:17–0:31", t: "The Garden Blueprint", sub: "How to turn a plain lawn into a kitchen garden that feeds your family",
+  divider({ kicker: "KEY 1", t: "The Garden Blueprint", sub: "How to turn a plain lawn into a kitchen garden that feeds your family",
     notes: `Secret 1: the Vehicle (0:17 to 0:31, 14 minutes)
 Framework name: The Garden Blueprint. Headline: How to turn a plain lawn into a kitchen garden that feeds your family, (The what)
 
@@ -487,7 +487,7 @@ Help: Old way: Afraid to ask, guessing alone. New way: Ask anything, and get ans
     ["More nutritious food you trust", "No synthetic sprays. Picked and eaten the same day.", "heartCarrot",
       "More nutritious Food you trust: \"I know exactly what went into it. No synthetic sprays, and I know where it came from. It's picked and eaten the same day.\"\n\nSupporting points (for the talking, not the slide)\nMore resilient to weather: \"Covered, living soil holds water longer in a dry spell and drains better in heavy rain. [Add a real example from your garden, such as a hot dry stretch or a big storm and what happened.] A bare tilled bed can't do that.\"\nThe ecosystem improves: \"Every year there are more pollinators and more soil life. [outline note unfinished]"],
   ];
-  why.forEach(([h, b, ic, n], i) => statement({ kicker: `WHY THIS VEHICLE  ·  ${i + 1} OF 4`, t: h, sub: b, artName: ic, left: i % 2 === 1, notes: n }));
+  why.forEach(([h, b, ic, n], i) => statement({ kicker: `WHY A NATURAL GARDEN  ·  ${i + 1} OF 4`, t: h, sub: b, artName: ic, left: i % 2 === 1, notes: n }));
 
   photos({ t: "My 40 by 40", boxes: [["[BEFORE PHOTO]", "Plain grass"], ["[AFTER PHOTO]", "The garden"]], strip: "Under $500  ·  1,200+ lbs of food  ·  5–8 hours a week",
     notes: "4. Proof (about 3 minutes)\n\nStep 1: Your own garden (about 45 seconds).\n\"Here's my 40 by 40. Plain grass. Under $500. Over 1,200 pounds of food, on about 5 to 8 hours a week.\"\nSlides: before and after photos, then the harvest log." });
@@ -524,7 +524,7 @@ Help: Old way: Afraid to ask, guessing alone. New way: Ask anything, and get ans
 
   // ---------------- KEY 2 ----------------
   sec("Key 2: The Garden Roadmap");
-  divider({ kicker: "KEY 2  ·  0:31–0:45", t: "The Garden Roadmap", sub: "How to grow a garden you can actually keep up, even if you've never had a green thumb",
+  divider({ kicker: "KEY 2", t: "The Garden Roadmap", sub: "How to grow a garden you can actually keep up, even if you've never had a green thumb",
     notes: `Secret 2: Internal belief (0:31 to 0:45, 14 minutes)
 Framework name: The Garden Roadmap ; 4-simple Steps Headline: How to grow a garden you can actually keep up, even if you've never had a green thumb.
 Belief to break: "I'm not a garden person. I'll mess it up. I can't stick with it."
@@ -623,7 +623,7 @@ So now you have an idea of what we are actually creating together. And here are 
     notes: "Then read a few answers and say: \"See? It's almost never the person. It's one missing step.\"" });
   {
     const s = newSlide();
-    title(s, "From one identity to another");
+    title(s, "From guessing to growing");
     card(s, M, 1.95, 5.5, 4.6, "ECE7DC"); card(s, 7.1, 1.95, 5.5, 4.6, C.forest);
     art(s, "cart", M + 0.3, 2.2, 1.2, 1.2); art(s, "steward", 7.4, 2.2, 1.2, 1.2);
     T(s, "Grocery Store Gardener", { x: M + 1.7, y: 2.2, w: 3.6, h: 1.2, fontFace: HF, fontSize: 30, bold: true, color: C.grey, valign: "middle" });
@@ -661,7 +661,7 @@ So now you have an idea of what we are actually creating together. And here are 
 
   // ---------------- KEY 3 ----------------
   sec("Key 3: Start where you are");
-  divider({ kicker: "KEY 3  ·  0:45–0:59", size: 52, t: "Start where you are, with what you have", sub: "Your time, space, soil, budget and season become part of the plan",
+  divider({ kicker: "KEY 3", size: 52, t: "Start where you are, with what you have", sub: "Your time, space, soil, budget and season become part of the plan",
     notes: `Secret 3: External belief (0:45 to 0:59, 14 minutes)
 Framework name: Start where you are, with what you have. Headline: How to know where and when to start, so your time, space, soil, budget and season become part of the plan instead of the reason you can't.
 The belief to break: "It's the right plan and maybe I could do it, but I don't have the time, the space, the soil or the money, or it's the wrong time of year., my partner wont support me, HOA)` });
@@ -712,7 +712,7 @@ The belief to break: "It's the right plan and maybe I could do it, but I don't h
     T(s, "If I can do it with all that, you can do it in your lawn.", { x: M, y: 4.55, w: 11.85, h: 1.6, fontFace: HF, fontSize: 40, bold: true, color: C.forest, align: "center", valign: "middle" });
     notes(s, "I didn't have the space. I didn't have the time. I didn't have the money. But I had a system. I followed it step by step, and I grew over 1,200 pounds of food.\nIf I can do it with all that, you can do it in your lawn");
   }
-  cards({ t: "Six conditions, six fits", cols: 3, iconSize: 1.15, headSize: 34, items: [
+  cards({ t: "Your situation becomes part of the plan", cols: 3, iconSize: 1.15, headSize: 34, items: [
     { ic: "clock", h: "Time" }, { ic: "icSpace", h: "Space" }, { ic: "icSoil", h: "Soil" }, { ic: "coin", h: "Money" }, { ic: "icSeason", h: "Season" }, { ic: "icSupport", h: "Support" }].map((x) => ({ ...x })),
     notes: "2. Strategy (about 6 minutes): six conditions, six fits\nCondition | What they say | The fit | Proof" });
   const conds = [
@@ -777,7 +777,7 @@ The belief to break: "It's the right plan and maybe I could do it, but I don't h
 
   // ---------------- RECAP & OFFER ----------------
   sec("Recap and offer");
-  divider({ kicker: "RECAP AND OFFER  ·  0:59–1:20", t: "Recap and offer", sub: "Tonight's three keys, and how to work with me",
+  divider({ kicker: "", t: "Putting it all together", sub: "Tonight's three keys, and how we can work together",
     notes: `Recap, stack and close (0:59 to 1:20, then Q&A)
 This section follows Russell's stack training. Six rules drive everything below:
 Restack as you go, so the last thing they remember is the whole offer, not the last bonus.
@@ -836,22 +836,22 @@ Most sales happen after the price, so keep selling through the Q&A.` });
     notes(s, n);
     return s;
   }
-  stackSlide({ kicker: "PIECE 1 OF 5", photo: "[PHOTO: Masterclass lesson]", name: "The Garden Blueprint Masterclass", line: "Step-by-step lessons for Design, Build, Plant, Tend, in the right order.", value: "$497 value", ic: "icMasterclass", list: STACK.slice(0, 1), cur: 0, total: "$497",
+  stackSlide({ kicker: "INCLUDED  ·  1 OF 5", photo: "[PHOTO: Masterclass lesson]", name: "The Garden Blueprint Masterclass", line: "Step-by-step lessons for Design, Build, Plant, Tend, in the right order.", value: "$497 value", ic: "icMasterclass", list: STACK.slice(0, 1), cur: 0, total: "$497",
     notes: "1. The Garden Blueprint Masterclass ($497)\n\"Step-by-step lessons for the four steps, Design, Build, Plant, Tend, in the right order, so you always know your next move.\"\n\nTrial close: \"Are you getting this?\"" });
-  stackSlide({ kicker: "PIECE 2 OF 5", photo: "[PHOTO: a design review post]", name: "The design review", line: "Post photos and videos of your yard. I give feedback so it fits your land.", value: "$297 value", ic: "icReview", list: STACK.slice(0, 2), cur: 1, total: "$794",
+  stackSlide({ kicker: "INCLUDED  ·  2 OF 5", photo: "[PHOTO: a design review post]", name: "The design review", line: "Post photos and videos of your yard. I give feedback so it fits your land.", value: "$297 value", ic: "icReview", list: STACK.slice(0, 2), cur: 1, total: "$794",
     notes: "2. The design review ($297)\n\"You send me photos, videos of your lawn, post them in the community, and I give you feedback so your design fits your land, not someone else's.\"\n\nPlant the limit (piece 2): say it plainly so they notice it. \"In the membership, I review your yard in the community. You post it and I give you feedback.\" You will release this limit in the bonus, so only plant one you can really release. Do not give everyone a live 1:1 call in the core stack, or there is nothing left to release.\n\nRestack: \"That means you get the Garden Blueprint and the design review. Now, what else do you need to be successful? I want to make sure you have no excuses.\" Voice the answer yourself (\"Oh, what about...?\"), then introduce the next piece as the answer.\n\nTrial close: \"If you had a design for your yard before you dug, would that save you a season? Type yes.\"" });
   quote({ q: "I look back at my yard and I could not be any prouder!", name: "Natalia", detail: "“I can't believe how much I've learned in this program I can take with me anywhere”", size: 40,
     notes: "Story after piece 2. Toward pleasure: Natalia\n\"I look back at my yard and I could not be any prouder!\" and \"I cant believe how much I've learned in this program I can take with me anywhere\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
-  stackSlide({ kicker: "PIECE 3 OF 5", photo: "[PHOTO: a live group call]", name: "Weekly live group call", line: "Every week, live. Ask me anything and see other people's gardens.", value: "$997 value", ic: "icLive", list: STACK.slice(0, 3), cur: 2, total: "$1,791",
+  stackSlide({ kicker: "INCLUDED  ·  3 OF 5", photo: "[PHOTO: a live group call]", name: "Weekly live group call", line: "Every week, live. Ask me anything and see other people's gardens.", value: "$997 value", ic: "icLive", list: STACK.slice(0, 3), cur: 2, total: "$1,791",
     notes: "3. Weekly live group call ($997)\n\"Every week we get on a live call together. You ask me anything, and you see other people's yards and gardens.\"\n\nRestack: \"That means you get the Garden Blueprint, the design review and the weekly live calls. Now, what else do you need to be successful?\"\n\nTrial close: \"Does that make sense?\"" });
-  stackSlide({ kicker: "PIECE 4 OF 5", photo: "[PHOTO: the community feed]", name: "The community, with me answering daily", line: "I'm in there every day, so you're never stuck waiting for the next call.", value: "$697 value", ic: "icCommunity", list: STACK.slice(0, 4), cur: 3, total: "$2,488",
+  stackSlide({ kicker: "INCLUDED  ·  4 OF 5", photo: "[PHOTO: the community feed]", name: "The community, with me answering daily", line: "I'm in there every day, so you're never stuck waiting for the next call.", value: "$697 value", ic: "icCommunity", list: STACK.slice(0, 4), cur: 3, total: "$2,488",
     notes: "4. The community, with me answering daily ($697)\n\"The community is its own thing. I'm in there every day answering your questions, so you're never stuck waiting for the next call.\"\n\nTrial close: \"If someone answered your questions every day, would you stick with it? Type 'yes.'\"" });
   quote({ q: "I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him.", name: "Jessica", size: 32,
     notes: "Story after piece 4. Away from pain: Jessica\n\"I was incredibly overwhelmed. Jonathan helped me break it down and digest it one step at a time. I wouldn't have gotten there without him\"\n\nAfter the story, stop and let it land: \"Imagine that was you. What would it mean for your family? Type it in the chat.\"" });
   {
     const s = newSlide();
     art(s, "icToolkit", M, 0.55, 1.3, 1.3);
-    T(s, "PIECE 5 OF 5  ·  4 TOOLS", { x: M + 1.55, y: 0.6, w: 6, h: 0.5, bold: true, color: C.clayD });
+    T(s, "INCLUDED  ·  5 OF 5", { x: M + 1.55, y: 0.6, w: 6, h: 0.5, bold: true, color: C.clayD });
     T(s, "The Garden Toolkit", { x: M + 1.55, y: 1.05, w: 6.4, h: 0.8, fontFace: HF, fontSize: 44, bold: true, color: C.forest, valign: "middle" });
     const tools = [["icCalendar", "Seasonal Planting Calendar", "$47"], ["icBeds", "Crop Planning tool", "$47"], ["icLibrary", "Crop Library", "$47"], ["icRhythm", "Seasonal Rhythm Guide", "$67"]];
     const cw = 2.75, g = 0.28, y = 2.05, h = 3.45;
