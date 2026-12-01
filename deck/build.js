@@ -718,9 +718,9 @@ The belief to break: "It's the right plan and maybe I could do it, but I don't h
     { ic: "clock", h: "Time" }, { ic: "icSpace", h: "Space" }, { ic: "icSoil", h: "Soil" }, { ic: "coin", h: "Money" }, { ic: "icSeason", h: "Season" }, { ic: "icSupport", h: "Support" }].map((x) => ({ ...x })),
     notes: "2. Strategy (about 6 minutes): six conditions, six fits\nCondition | What they say | The fit | Proof" });
   const conds = [
-    ["Time", "clock", "“I am very, very busy.”", "Designed around your schedule: 2–5 hours a week. Mulch holds water.", "My 40 by 40 on 5 hours a week",
+    ["Time", "clock", "“I am very, very busy.”", "Designed around your schedule: 2–5 hours a week.", "My 40 by 40 on 5 hours a week",
       "Time\nWhat they say: \"I am very, very busy.\" \"It takes me two hours every morning to hand water.\"\nThe fit: Design the garden around your schedule. 2-5 hours a week. Mulched, living soil holds water.\nProof: Your 40 by 40 on 5 hours a week"],
-    ["Space", "icSpace", "“I need more space.”", "10 by 10 or more. A regular backyard is enough if it's planned.", "[Client small-garden photos]",
+    ["Space", "icSpace", "“I need more space.”", "10 by 10 ft or even less. A regular backyard is enough if it's planned.", "[Client small-garden photos]",
       "Space\nWhat they say: \"I need more space.\"\nThe fit: 10x10 or more. A regular backyard is enough if every square foot is planned.\nProof: Clients small gardens"],
     ["Soil", "icSoil", "“Compacted clay.” “Poisoned ground.”", "Build living soil in place, starting from any soil.", "Teena: contaminated soil",
       "Soil\nWhat they say: \"Compacted clay.\" \"Poisoned ground.\"\nThe fit: Build living soil in place, starting from any soil.\nProof: Teena Contaminated Soil"],
@@ -738,7 +738,7 @@ The belief to break: "It's the right plan and maybe I could do it, but I don't h
     T(s, `CONDITION ${i + 1} OF 6`, { x: M + 1.35, y: 1.55, w: 6, h: 0.45, fontSize: 28, bold: true, color: C.grey });
     const cw = 3.75, g = 0.3, y = 2.25, h = 4.35;
     const isPh = proof.startsWith("[");
-    [["What they say", say, "ECE7DC", C.grey, true], ["The fit", fit, C.forest, C.cream, false], ["Proof", proof, isPh ? C.paper : C.sageXL, isPh ? C.clayD : C.forest, false]].forEach(([lab, body, f, col, it], j) => {
+    [["Situation", say, "ECE7DC", C.grey, true], ["The fit", fit, C.forest, C.cream, false], ["Example", proof, isPh ? C.paper : C.sageXL, isPh ? C.clayD : C.forest, false]].forEach(([lab, body, f, col, it], j) => {
       const x = M + j * (cw + g);
       card(s, x, y, cw, h, f, j === 2 && isPh ? C.clay : undefined);
       T(s, lab, { x: x + 0.3, y: y + 0.25, w: cw - 0.6, h: 0.5, bold: true, color: j === 1 ? C.sageL : C.clayD });
