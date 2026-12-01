@@ -251,12 +251,20 @@ async function build() {
     T(s, [{ text: "Free live workshop", options: { breakLine: true } }, { text: "Wednesdays, 7 PM ET" }], { x: 5.55, y: 5.6, w: 7.1, h: 1.0, color: C.clayD, bold: true });
     notes(s, "Title slide: How to Build a Garden That Feeds Your Family in One Season. Free live workshop, Wednesdays at 7 PM ET.\n\n(Title on screen while people arrive.)");
   }
-  divider({ kicker: "WELCOME", t: "Welcome", sub: "Free live workshop with Radical Gardening", notes: "Welcome + Intro" });
-  statement({ t: "Dozens of gardens and farms", sub: "Two years growing all my own vegetables in small home gardens.", artName: "basket",
-    notes: "Proof: Welcome & I have worked on dozens of gardens and farms studying the best ways to grow your own food and in result have grown all my own vegetables in small scale home gardens for the last 2 years." });
-  stats({ t: "This year, from scratch", ph: ["[PHOTO: this year's garden]", "Your garden, full season"], tiles: [
-    { big: "1,200 lbs", label: "of food" }, { big: "~5 hrs", label: "of work a week" }, { big: "All year", label: "it has fed me" }],
-    notes: "This year I started from scratch and built this garden that has fed me all year, 1200lbs of food, in about 5 hours of work a week." });
+  {
+    const s = newSlide();
+    title(s, "Welcome");
+    T(s, "Dozens of gardens and farms. Two years growing all my own vegetables. This year, from scratch:", { x: M, y: 1.65, w: 6.4, h: 1.4, color: C.char });
+    const tiles = [["1,200 lbs", "of food"], ["~5 hrs", "of work a week"], ["All year", "it has fed me"]];
+    tiles.forEach(([big, lab], i) => {
+      const y = 3.45 + i * 1.15;
+      card(s, M, y, 6.4, 1.0);
+      T(s, big, { x: M + 0.3, y, w: 3.0, h: 1.0, fontFace: HF, fontSize: 40, bold: true, color: C.clayD, valign: "middle" });
+      T(s, lab, { x: M + 3.4, y, w: 2.9, h: 1.0, valign: "middle" });
+    });
+    placeholder(s, "[PHOTO: this year's garden]", 7.55, 1.65, 5.05, 5.1, "Your garden, full season");
+    notes(s, "Welcome + Intro\n\nProof: Welcome & I have worked on dozens of gardens and farms studying the best ways to grow your own food and in result have grown all my own vegetables in small scale home gardens for the last 2 years. This year I started from scratch and built this garden that has fed me all year, 1200lbs of food, in about 5 hours of work a week.");
+  }
   {
     const s = newSlide();
     title(s, "In 90 minutes, you'll see:");
