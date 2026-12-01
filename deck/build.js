@@ -267,15 +267,17 @@ async function build() {
   }
   {
     const s = newSlide();
-    title(s, "In 90 minutes, you'll see:");
-    const items = [["icRoad", "The 3 keys to a garden that feeds a family"], ["icPlan", "The plan that turned a weed patch into 1,200+ lbs of food"]];
-    items.forEach(([n, txt], i) => {
-      const y = 2.2 + i * 2.15;
-      card(s, M, y, 11.8, 1.85);
-      art(s, n, M + 0.3, y + 0.3, 1.25, 1.25);
-      T(s, txt, { x: M + 1.85, y, w: 9.6, h: 1.85, fontFace: HF, fontSize: 36, bold: true, color: C.forest, valign: "middle" });
+    title(s, "What we're going to cover");
+    const K = [["icPlan", "1. The Plan", "You don't need more. You need a plan."], ["icRoad", "2. The Roadmap", "Four steps, in order, built so you can't mess it up."], ["icFit", "3. The Fit", "Start where you are, with what you have."]];
+    K.forEach(([ic, h, b], i) => {
+      const y = 1.85 + i * 1.36;
+      card(s, M, y, 11.85, 1.18);
+      art(s, ic, M + 0.25, y + 0.14, 0.9, 0.9);
+      T(s, h, { x: M + 1.4, y, w: 3.9, h: 1.18, fontFace: HF, fontSize: 32, bold: true, color: C.forest, valign: "middle" });
+      T(s, b, { x: M + 5.4, y, w: 6.25, h: 1.18, valign: "middle" });
     });
-    notes(s, "Expectations and the promise.\n\n\"In 90 minutes you'll see the 3 keys to a garden that feeds a family, and the plan I used to turn a weed patch into over 1,200 pounds of food.\"");
+    T(s, "A plan, a roadmap, and a fit for your real life.", { x: M, y: 5.95, w: 11.85, h: 0.75, fontFace: HF, fontSize: 34, italic: true, color: C.clayD, align: "center", valign: "middle" });
+    notes(s, "Expectations and the promise.\n\n\"In 90 minutes you'll see the 3 keys to a garden that feeds a family, and the plan I used to turn a weed patch into over 1,200 pounds of food.\"\n\nKey 1: The Plan. You don't need more. You need a plan for the yard you already have. A natural garden, built from a clear plan (the Garden Blueprint), beats more videos, products and hacks.\nKey 2: The Roadmap. Four steps in the right order: Design, Build, Plant, Tend. Each step is set up so it's hard to mess up. The garden is the right size, forgiving when you miss a week or make a mistake, and scheduled so you always know the next move.\nKey 3: Start Where You Are, With What You Have. You don't need more time, more space or more money. Your garden fits the time, space, soil and budget you have right now.\n\nOne line to say it all: \"A plan, a roadmap, and a fit for your real life.\"");
   }
   cards({ t: "What you get tonight", cols: 2, items: [
     { ic: "icRoad", h: "If it's a fit", b: "At the end: how to work with me." },
