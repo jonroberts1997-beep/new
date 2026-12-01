@@ -779,20 +779,28 @@ The belief to break: "It's the right plan and maybe I could do it, but I don't h
 
   // ---------------- RECAP & OFFER ----------------
   sec("Recap and offer");
-  divider({ kicker: "", t: "Putting it all together", sub: "Tonight's three keys, and how we can work together",
-    notes: `Recap, stack and close (0:59 to 1:20, then Q&A)
+  {
+    const s = newSlide("divider");
+    T(s, "Tonight we covered three things", { x: M, y: 0.45, w: 11.1, h: 1.2, fontFace: HF, fontSize: 48, bold: true, color: C.cream, valign: "middle" });
+    const K = [["icPlan", "1. The Plan", "Not more. A plan for the yard you have."], ["icRoad", "2. The Roadmap", "Right-sized, scheduled, forgiving."], ["icFit", "3. The Fit", "Start where you are, with what you have."]];
+    const cw = (W - 2 * M - 0.7) / 3;
+    K.forEach(([ic, h, b], i) => {
+      const x = M + i * (cw + 0.35);
+      card(s, x, 2.0, cw, 4.6, C.forest2);
+      art(s, ic, x + 0.35, 2.3, 1.1, 1.1);
+      T(s, [{ text: h, options: { fontFace: HF, fontSize: 34, bold: true, color: C.cream, breakLine: true } }, { text: b, options: { color: C.sageXL } }], { x: x + 0.35, y: 3.6, w: cw - 0.7, h: 2.85, paraSpaceAfter: 8 });
+    });
+    notes(s, `Recap, stack and close (0:59 to 1:20, then Q&A)
 This section follows Russell's stack training. Six rules drive everything below:
 Restack as you go, so the last thing they remember is the whole offer, not the last bonus.
 Assume the sale. Say "when you join," never "if."
 Make it feel free. Show what the membership replaces, so it reads as a swap, not a cost.
 Plant a limit early, release it late, as long as it is real.
 Push the risk out with the guarantee, and take the pressure off you: it is about them, not about you.
-Most sales happen after the price, so keep selling through the Q&A.` });
-  cards({ t: "Tonight we covered three things", cols: 3, headSize: 32, items: [
-    { ic: "icPlan", h: "1. The plan", b: "Not more. A plan for the yard you have." },
-    { ic: "icRoad", h: "2. The Roadmap", b: "Right-sized, scheduled, forgiving." },
-    { ic: "icFit", h: "3. The fit", b: "Start where you are, with what you have." }],
-    notes: "Step 1. Recap slide (0:59 to 1:01)\n\nTonight we covered three things.\nThe plan: you don't need more, you need a plan for the yard you already have.\nThe Roadmap: a step by step garden that is right-sized, scheduled and forgiving, so it's hard to mess up.\nAnd the fit: starting where you are, with the time, space, soil and budget you have right now.\"" });
+Most sales happen after the price, so keep selling through the Q&A.
+
+Step 1. Recap slide (0:59 to 1:01)\n\nTonight we covered three things.\nThe plan: you don't need more, you need a plan for the yard you already have.\nThe Roadmap: a step by step garden that is right-sized, scheduled and forgiving, so it's hard to mess up.\nAnd the fit: starting where you are, with the time, space, soil and budget you have right now.\"`);
+  }
   statement({ t: "Picture next fall", sub: "You know exactly what to do. Food from your yard. Your kids out there with you.", artName: "basket",
     notes: "Toward pleasure: \"Picture next fall. You're walking outside knowing exactly what to do. There's food on the table from your own yard, and your kids are out there with you.\"" });
   statement({ t: "Or another season of guessing", sub: "Another $200 to $700 on stuff that doesn't last. Ripped out in the fall.", artName: "bags", left: true,
