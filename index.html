@@ -14,6 +14,12 @@
     --yellow-light:#fbf1de;
     --blue:#26648f;
     --blue-light:#e7f1f9;
+    --harvest:#a84424;
+    --harvest-light:#f6e6df;
+    --soil:#6b4a2f;
+    --soil-light:#ece3db;
+    --maint:#565f68;
+    --maint-light:#e7e9eb;
     --text:#232323;
     --muted:#6c6f68;
     --border:#e2e4de;
@@ -400,6 +406,33 @@
   .seasonal-box ul{margin:0;padding-left:20px;font-size:0.92rem;}
   .seasonal-box li{margin-bottom:6px;}
 
+  /* task-type toggle */
+  .task-toggle{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    margin-bottom:16px;
+  }
+  .toggle-btn{
+    background:#fff;
+    border:1.5px solid var(--border);
+    color:var(--muted);
+    font-family:var(--font);
+    font-weight:700;
+    font-size:0.85rem;
+    padding:9px 18px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .toggle-btn:hover{border-color:var(--green);}
+  .toggle-btn.active{
+    background:var(--green);
+    border-color:var(--green);
+    color:#fff;
+  }
+
   /* legend */
   .legend{
     display:flex;
@@ -418,6 +451,9 @@
   .swatch.green{background:var(--green);}
   .swatch.yellow{background:var(--yellow);}
   .swatch.blue{background:var(--blue);}
+  .swatch.harvest{background:var(--harvest);}
+  .swatch.soil{background:var(--soil);}
+  .swatch.maint{background:var(--maint);}
 
   /* calendar grid */
   .calendar-grid{
@@ -462,6 +498,9 @@
   .cat-green{background:var(--green-light);}
   .cat-yellow{background:var(--yellow-light);}
   .cat-blue{background:var(--blue-light);}
+  .cat-harvest{background:var(--harvest-light);}
+  .cat-soil{background:var(--soil-light);}
+  .cat-maint{background:var(--maint-light);}
   .cat-label{
     font-size:0.68rem;
     text-transform:uppercase;
@@ -472,6 +511,9 @@
   .cat-green .cat-label{color:var(--green-dark);}
   .cat-yellow .cat-label{color:var(--yellow);}
   .cat-blue .cat-label{color:var(--blue);}
+  .cat-harvest .cat-label{color:var(--harvest);}
+  .cat-soil .cat-label{color:var(--soil);}
+  .cat-maint .cat-label{color:var(--maint);}
   .cat ul{margin:0;padding-left:16px;font-size:0.86rem;}
   .cat li{margin-bottom:3px;}
   .empty{color:var(--muted);font-size:0.85rem;font-style:italic;margin:4px 0 0;}
@@ -657,11 +699,13 @@
         <div id="hlBody"></div>
       </div>
 
-      <div class="legend">
-        <div class="legend-item"><span class="swatch green"></span> Start Indoors / Undercover</div>
-        <div class="legend-item"><span class="swatch yellow"></span> Transplant Outdoors</div>
-        <div class="legend-item"><span class="swatch blue"></span> Direct Sow</div>
+      <div class="task-toggle no-print" id="taskToggle">
+        <button type="button" class="toggle-btn active" data-filter="all">All Tasks</button>
+        <button type="button" class="toggle-btn" data-filter="planning">Crop Planning Only</button>
+        <button type="button" class="toggle-btn" data-filter="other">Other Garden Tasks</button>
       </div>
+
+      <div class="legend" id="legend"></div>
 
       <div class="calendar-grid" id="calendarGrid"></div>
 
@@ -683,6 +727,7 @@
     <div class="action-bar no-print">
       <button class="btn btn-outline" id="printBtn">Print Calendar</button>
       <button class="btn btn-outline" id="pdfBtn">Download as PDF</button>
+      <button class="btn btn-outline" id="icsBtn">Add to Phone Calendar</button>
       <button class="btn btn-ghost" id="startOverBtn">Start Over</button>
     </div>
 
@@ -699,7 +744,10 @@
   "use strict";
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  var CAT_LABEL = {green:"Start Indoors / Undercover", yellow:"Transplant Outdoors", blue:"Direct Sow"};
+  var CAT_LABEL = {green:"Start Indoors / Undercover", yellow:"Transplant Outdoors", blue:"Direct Sow", harvest:"Harvest", soil:"Soil Work", maint:"Maintenance"};
+  var PLANTING_CATS = ["green","yellow","blue"];
+  var OTHER_TASK_CATS = ["harvest","soil","maint"];
+  var ALL_CATS = PLANTING_CATS.concat(OTHER_TASK_CATS);
 
   // ---------------------------------------------------------------
   // Kitchen Garden Crops — the curated, selectable crop list, grouped
@@ -820,46 +868,37 @@
   // crop-specific timing.
   // ---------------------------------------------------------------
   var SEASONAL_PHASES = [
-    { months:[11,0], title:"Winter (Nov–Jan)", subtitle:"Growing Undercover, Plan, Rest, Prepare", tasks:[
-      "Harvest over-wintered crops.",
-      "Review the previous season honestly — what worked, what didn't, what you'd do differently.",
-      "Order seeds, and any new tools or materials you need.",
-      "Let the soil rest under mulch or a cover crop.",
-      "This is your design phase — plan next year's garden.",
-      "Build garden infrastructure and make beds, setting yourself up for success in spring."
+    { months:[11,0,1], title:"Winter (Dec–Feb)", subtitle:"Plan and Build", tasks:[
+      "Grow and manage your cool-season crops.",
+      "Review last season and write your plan — your planting calendar for the year ahead.",
+      "Order seeds and tools, and source materials.",
+      "Build beds and infrastructure.",
+      "Start your first seeds indoors in January — a surprising number of crops begin now.",
+      "Winter is the first season of the garden year."
     ]},
-    { months:[1,2], title:"Early Spring (Feb–Mar)", subtitle:"Prepare and Start", tasks:[
-      "Top-dress beds with compost before planting begins.",
-      "Start seeds indoors for warm-season crops.",
-      "Transplant out early cold-season crops undercover.",
-      "Direct sow cold-hardy crops as soon as the soil is workable.",
-      "Get irrigation set up and ready before you need it."
+    { months:[2,3,4], title:"Spring (Mar–May)", subtitle:"Plant and Establish", tasks:[
+      "Top-dress beds with compost before planting.",
+      "Direct sow and transplant cold-hardy crops as soon as the soil is workable.",
+      "Continue starting seeds indoors.",
+      "Transplant warm-season crops after last frost (early May in Western NC).",
+      "Succession sow every 2 to 3 weeks, then weed and mulch everything in the ground.",
+      "If the plan exists, spring is a launch instead of a scramble."
     ]},
-    { months:[3,4], title:"Spring Through Early Summer (Apr–May)", subtitle:"Plant and Establish", tasks:[
-      "Transplant warm-season crops after last frost.",
-      "Succession sow all kinds of crops every 2–3 weeks.",
-      "Weed consistently while plants are establishing.",
-      "Mulch heavily around everything that's in the ground."
+    { months:[5,6,7], title:"Summer (Jun–Aug)", subtitle:"Tend and Harvest", tasks:[
+      "Harvest every 2 to 3 days.",
+      "Liquid-feed fruiting crops every 2 weeks to a month.",
+      "Walk the garden at least weekly for pests and disease.",
+      "Sow fall crops in July and early August — brassicas, roots, and greens.",
+      "Make simple preserves as surplus arrives.",
+      "Sow fall crops in the middle of summer, or you miss the window."
     ]},
-    { months:[5,6], title:"Midsummer (Jun–Jul)", subtitle:"Tend, Feed, and Harvest", tasks:[
-      "This is peak season — harvest every 2–3 days.",
-      "Feed fruiting crops with liquid fertilizer every 2 weeks to a month.",
-      "Stay on top of pests and diseases by walking the garden regularly.",
-      "Sow autumn crops — brassicas, roots, and greens.",
-      "Make some simple preserves."
-    ]},
-    { months:[7,8], title:"Late Summer Into Autumn (Aug–Sep)", subtitle:"Sow and Save", tasks:[
-      "Continue to sow fall crops.",
-      "Reap the harvests, and keep planting and maintaining.",
-      "Save seeds from your best plants.",
-      "Clear spent crops and immediately sow cover crops or top-dress with compost. Don't leave beds bare."
-    ]},
-    { months:[9,10], title:"Autumn (Sep–Nov)", subtitle:"Store, Restore, and Preserve", tasks:[
-      "Harvest storage crops — potatoes, winter squash, onions, garlic, dried beans — and cure them properly.",
-      "Apply a thick layer of compost and mulch over all beds before winter (or sow a cover crop).",
-      "Plant garlic.",
-      "Assess the season and write your notes while it's fresh.",
-      "Let the soil biology go to work over winter."
+    { months:[8,9,10], title:"Autumn (Sep–Nov)", subtitle:"Store and Restore", tasks:[
+      "Harvest and cure storage crops — potatoes, winter squash, onions, dried beans.",
+      "Plant garlic and save seed from your best plants.",
+      "Clear spent crops and sow cover crops or top-dress right away — don't leave beds bare.",
+      "Mulch before winter and write your season notes while they're fresh.",
+      "Continue to manage and plant the last of your fall crops and overwintered crops.",
+      "What you do in autumn decides how easy spring is."
     ]}
   ];
 
@@ -869,16 +908,6 @@
     }
     return SEASONAL_PHASES[0];
   }
-
-  var CHECKLIST_ITEMS = [
-    "Walk regularly and look closely. A garden you walk through three times a week reveals problems while they're small and easy to fix. A garden you visit once a week or less surprises you with problems that have already gotten out of hand.",
-    "Mix annual herbs and flowers into your vegetable plantings. Basil, dill, cilantro, marigolds, nasturtiums — these attract beneficial insects that prey on the pests that eat your crops. A monoculture of vegetables is an invitation for problems; a diverse planting is a working ecosystem.",
-    "Allow some vegetable crops to flower. When a carrot or a cilantro plant bolts and flowers, it becomes one of the best sources of food for beneficial insects in your whole garden. Not every bolting plant is a failure — some are doing important work.",
-    "Let perennial herbs flower. Thyme, oregano, sage, and chives in flower are pollinator magnets and pest-predator habitat. Don't deadhead everything.",
-    "Grow your most important crops in more than one location where possible. If a pest or disease hits one bed, it won't wipe out your entire supply.",
-    "Allow a patch of nettles or grasses to grow wild somewhere at the edge of your garden if you can. This is habitat for beneficial insects and the ecology that makes a garden self-regulating over time.",
-    "Succession plant when possible. When one planting finishes, something goes in its place. An empty bed for more than a few weeks is a missed opportunity and a weed incubator."
-  ];
 
   // ---------------------------------------------------------------
   // Open-Meteo geocoding (best-effort location lookup for display)
@@ -995,9 +1024,12 @@
   var hlTitle = document.getElementById("hlTitle");
   var hlBody = document.getElementById("hlBody");
   var calendarGrid = document.getElementById("calendarGrid");
+  var legendEl = document.getElementById("legend");
+  var taskToggle = document.getElementById("taskToggle");
 
   var printBtn = document.getElementById("printBtn");
   var pdfBtn = document.getElementById("pdfBtn");
+  var icsBtn = document.getElementById("icsBtn");
   var startOverBtn = document.getElementById("startOverBtn");
 
   function showScreen(el){
@@ -1158,9 +1190,154 @@
   function weeksBefore(d, w){ return new Date(d.getTime() - w * 7 * 86400000); }
   function weeksAfter(d, w){ return new Date(d.getTime() + w * 7 * 86400000); }
 
+  // ---------------------------------------------------------------
+  // Western NC master planting schedule — real week-by-week timing
+  // from an actual WNC grower, calibrated to a last frost of May 1
+  // and a first frost of ~Oct 15. Most rows are calendar-fixed
+  // (day-length driven — alliums in December, garlic in October) and
+  // shift with the whole "map" when a user's frost dates differ from
+  // WNC's; a handful of rows the source explicitly ties to frost
+  // ("tomatoes 6-8 wks before last frost") instead resolve directly
+  // from the user's own entered frost dates, same as the rest of the
+  // app's crop timing.
+  // ---------------------------------------------------------------
+  var WNC_LF_REF = new Date(2024, 4, 1);   // May 1 — WNC reference last frost
+  var WNC_FF_REF = new Date(2024, 9, 15);  // Oct 15 — WNC reference first frost
+
+  function wd(year, month0, week){
+    var day = Math.min(28, (week - 1) * 7 + 1);
+    return new Date(year, month0, day);
+  }
+  function fr(anchor, weeks){ return { anchor: anchor, weeks: weeks }; }
+
+  var WNC_SCHEDULE = [
+    // ---- December: the garden year begins with alliums ----
+    { crops:["Onions","Leeks"], cat:"green", date:wd(2023,11,3),
+      note:"Starting alliums this early gives them the long growing season they need — they're slow from seed, so the earlier the better." },
+
+    // ---- January ----
+    { crops:["Celery","Broccoli","Kale","Cabbage","Collards"], cat:"green", date:wd(2024,0,3),
+      note:"Celery is slow from seed — start now for late-spring transplanting. Cole crops started now are ready to plant out in early March. Continue sowing onions and leeks." },
+
+    // ---- February ----
+    { crops:["Swiss Chard","Spinach","Onions"], cat:"green", date:wd(2024,1,1), note:null },
+    { crops:["Lettuce"], cat:"green", date:wd(2024,1,2),
+      note:"First of 3 to 5 plantings through the season — succession sow every 3 to 4 weeks for continuous harvest." },
+    { crops:["Parsley","Cilantro","Dill","Turnips","Fennel"], cat:"green", date:wd(2024,1,2), note:null },
+    { crops:["Eggplant","Peppers"], cat:"green", frost:fr("lf",-9),
+      note:"Peppers and eggplant need a long head start — 8 to 10 weeks before last frost. Start them by the end of February at the latest." },
+    { crops:["Potatoes"], cat:"maint", date:wd(2024,1,3),
+      note:"Chit (pre-sprout) seed potatoes indoors in a cool, bright spot before planting out in March." },
+
+    // ---- March: the busiest indoor-sowing month ----
+    { crops:["Broccoli","Kale","Cabbage","Collards"], cat:"yellow", date:wd(2024,2,1), note:null },
+    { crops:["Shelling Peas","Beets"], cat:"green", date:wd(2024,2,1), note:null },
+    { crops:["Shelling Peas","Carrots","Beets","Spinach","Lettuce","Onions","Dill"], cat:"blue", date:wd(2024,2,1),
+      note:"All frost-tolerant — direct sow as soon as the soil is workable." },
+    { crops:["Tomatoes"], cat:"green", frost:fr("lf",-7),
+      note:"Tomatoes go in 6 to 8 weeks before last frost — mid-March for a May 1 last frost. Anything started in January or February is getting ready to transplant." },
+    { crops:["Parsley","Celery","Swiss Chard","Onions","Lettuce"], cat:"yellow", date:wd(2024,2,4), note:null },
+    { crops:["Potatoes"], cat:"blue", date:wd(2024,2,4), note:"First early varieties." },
+
+    // ---- April ----
+    { crops:["Okra","Leeks"], cat:"green", date:wd(2024,3,1), note:null },
+    { crops:["Basil"], cat:"green", frost:fr("lf",-4.5),
+      note:"Basil needs warmth — don't rush it outside. Start it 4 to 5 weeks before last frost." },
+    { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,1),
+      note:"Start slips: set tubers in water or soil. They take 4 to 6 weeks to be ready for planting." },
+    { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,3), note:"Take cuttings from established slips." },
+
+    // ---- May: the main warm-season planting window ----
+    { crops:["Tomatoes","Basil"], cat:"yellow", frost:fr("lf",1),
+      note:"Transplant after last frost, once nights are consistently above 50°F (10°C)." },
+    { crops:["Okra"], cat:"yellow", frost:fr("lf",1), note:null },
+    { crops:["Green Beans","Dry Beans","Zucchini","Winter Squash","Cucumbers","Corn","Watermelon","Cantaloupe"], cat:"blue", frost:fr("lf",1.5),
+      note:"This is your main warm-season direct-sow window." },
+    { crops:["Peppers","Eggplant"], cat:"yellow", frost:fr("lf",3),
+      note:"Do not rush peppers and eggplant outside — they stall in cold soil and never fully recover. Warm soil matters as much as air temperature." },
+
+    // ---- June ----
+    { crops:["Sweet Potatoes"], cat:"yellow", frost:fr("lf",6), note:"Slips go in once soil is reliably warm." },
+    { crops:["Corn"], cat:"blue", frost:fr("lf",6), note:"A second planting staggers your corn harvest." },
+
+    // ---- July: the most commonly missed window ----
+    { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"green", frost:fr("ff",-13),
+      note:"This is the most commonly missed window in a garden. Starting fall brassicas now for an October harvest is the key to extending your season — if you miss this window your garden dies in September." },
+
+    // ---- August: your second spring ----
+    { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"yellow", frost:fr("ff",-9),
+      note:"Transplant the fall brassicas started in July." },
+
+    // ---- October ----
+    { crops:["Garlic"], cat:"blue", date:wd(2024,9,1),
+      note:"Plant garlic 4 to 6 weeks before the ground freezes. It establishes roots before winter and produces a full harvest the following July — one of the highest-return, lowest-effort things you can do in the garden." },
+    { crops:["Potatoes","Winter Squash","Onions","Dry Beans"], cat:"harvest", date:wd(2024,9,3),
+      note:"Harvest and cure storage crops as they mature — carrots and parsnip-type roots are often sweeter after a frost." },
+
+    // ---- November ----
+    { crops:["Shelling Peas"], cat:"blue", date:wd(2024,10,1),
+      note:"Sow to overwinter as small plants, late October to early November." },
+    { crops:[], cat:"soil", date:wd(2024,10,3),
+      note:"Clear spent crops and sow cover crops or top-dress with compost right away. Don't leave beds bare." },
+
+    // ---- November–December: harvest, store, restore ----
+    { crops:["Kale","Spinach","Swiss Chard"], cat:"harvest", date:wd(2024,10,4),
+      note:"Harvest under cover through the cold months." },
+    { crops:["Potatoes","Winter Squash","Onions","Garlic","Dry Beans"], cat:"harvest", date:wd(2024,11,2),
+      note:"Store and preserve what you've harvested." },
+    { crops:[], cat:"maint", date:wd(2024,11,3),
+      note:"Plan next year — review your journal honestly (what worked, what didn't), order seeds, and update your calendar." },
+
+    // ---- Soil work & maintenance, drawn from the seasonal rhythm ----
+    { crops:[], cat:"soil", date:wd(2024,1,1), note:"Top-dress beds with compost before planting begins." },
+    { crops:[], cat:"maint", date:wd(2024,3,3), note:"Weed consistently while plants are establishing." },
+    { crops:[], cat:"soil", date:wd(2024,4,2), note:"Mulch heavily around everything that's in the ground." },
+    { crops:["Tomatoes","Peppers","Eggplant","Zucchini","Cucumbers","Watermelon","Cantaloupe","Okra","Green Beans"], cat:"maint", date:wd(2024,5,2),
+      note:"Feed fruiting crops with liquid fertilizer every 2 weeks to a month." },
+    { crops:[], cat:"maint", date:wd(2024,6,2), note:"Walk the garden at least weekly for pests and disease." },
+    { crops:[], cat:"soil", date:wd(2024,10,1), note:"Apply a thick layer of mulch and compost over beds before winter." },
+    { crops:[], cat:"maint", date:wd(2023,11,1), note:"Order seeds and tools, and source materials for the year ahead." }
+  ];
+
+  // Ignores the (sometimes arbitrary) year attached to a Date and
+  // compares only month/day — needed because `ff` can land in either
+  // the reference year or the next one depending on what a user
+  // entered, which would otherwise throw off the day-count shift.
+  function monthDayDiffDays(a, b){
+    var aUTC = Date.UTC(2000, a.getMonth(), a.getDate());
+    var bUTC = Date.UTC(2000, b.getMonth(), b.getDate());
+    return (aUTC - bUTC) / 86400000;
+  }
+
+  function wncShiftDays(lf, ff){
+    return {
+      spring: monthDayDiffDays(lf, WNC_LF_REF),
+      fall: monthDayDiffDays(ff, WNC_FF_REF)
+    };
+  }
+
+  // Calendar-fixed rows shift with whichever half of the year they
+  // fall in (Dec–Jun tracks the spring shift, Jul–Nov tracks the
+  // fall shift); frost-tagged rows resolve straight from the user's
+  // own last/first frost dates, exactly like the rest of the app.
+  function resolveWncDate(row, lf, ff, shifts){
+    if(row.frost){
+      var anchor = row.frost.anchor === "lf" ? lf : ff;
+      return weeksAfter(anchor, row.frost.weeks);
+    }
+    var m = row.date.getMonth();
+    var isSpringHalf = (m <= 5) || (m === 11);
+    var shiftDays = isSpringHalf ? shifts.spring : shifts.fall;
+    return new Date(row.date.getTime() + shiftDays * 86400000);
+  }
+
+  function weekOfMonth(date){
+    return Math.min(4, Math.ceil(date.getDate() / 7));
+  }
+
   function buildMonthData(lf, ff, selectedCrops){
     var monthData = [];
-    for(var i=0;i<12;i++) monthData.push({green:[], yellow:[], blue:[]});
+    for(var i=0;i<12;i++) monthData.push({green:[], yellow:[], blue:[], harvest:[], soil:[], maint:[]});
 
     // Adds one entry to its month, skipping an exact duplicate (same
     // crops+note) already present that month — this is what lets a
@@ -1170,7 +1347,7 @@
       var idx = ((date.getMonth() % 12) + 12) % 12;
       var arr = monthData[idx][cat];
       var exists = arr.some(function(e){ return e.crops === label && e.note === note; });
-      if(!exists) arr.push({crops: label, note: note});
+      if(!exists) arr.push({crops: label, note: note, week: weekOfMonth(date)});
     }
 
     // Filters a group's crop list down to whichever ones the user
@@ -1201,41 +1378,34 @@
       }
     }
 
-    var warmStarts = ["Tomatoes","Peppers","Eggplant","Basil","Tulsi Basil"];
     var cucurbits = ["Zucchini","Cucumbers","Watermelon","Cantaloupe"];
     var beansCorn = ["Green Beans","Dry Beans","Corn"];
-    var coolBrassicas = ["Kale","Collards","Broccoli","Cabbage","Cauliflower"];
     var quickGreens = ["Lettuce","Spinach","Arugula","Bok Choy"];
     var rootCrops = ["Carrots","Beets","Radishes","Turnips","Fennel"];
 
+    // ---- Merge in the Western NC master schedule — the detailed,
+    // real-grower timing for whichever crops it covers. Rows with no
+    // crops attached (general bed/garden tasks) always render,
+    // regardless of what the user selected. ----
+    var shifts = wncShiftDays(lf, ff);
+    WNC_SCHEDULE.forEach(function(row){
+      var date = resolveWncDate(row, lf, ff, shifts);
+      if(row.crops.length){
+        addByDate(date, row.cat, row.crops, row.note || "");
+      } else {
+        addRaw(date, row.cat, "Garden", row.note || "");
+      }
+    });
+
+    // ---- Everything the WNC schedule doesn't cover: flowers, soul
+    // crops, and succession continuations that extend past WNC's
+    // first-planting dates. ----
     var groups = [
-      { crops:warmStarts, items:[
-        {cat:"green", date:weeksBefore(lf,7), note:"Start indoors or undercover (6–8 wks before last frost)"}
-      ]},
-      { crops:cucurbits, items:[
-        {cat:"green", date:weeksBefore(lf,3.5), note:"Start indoors or undercover (3–4 wks before last frost)"},
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Or direct sow after last frost"}
-      ]},
       { crops:["Winter Squash"], items:[
         {cat:"blue", date:weeksBefore(ff,16), note:"Direct sow for a fall harvest (needs ~110 days)"}
       ]},
-      { crops:beansCorn, items:[
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost"}
-      ]},
-      { crops:["Potatoes"], items:[
-        {cat:"blue", date:weeksBefore(lf,3), note:"Plant seed potatoes (2–4 wks before last frost)"}
-      ]},
-      { crops:["Sweet Potatoes"], items:[
-        {cat:"blue", date:weeksAfter(lf,3), note:"Plant slips once soil is warm (3–4 wks after last frost)"}
-      ]},
       { crops:["Ginger","Turmeric"], items:[
         {cat:"blue", date:weeksAfter(lf,3), note:"Plant rhizomes once soil is warm (needs a long warm season — best in mild-winter climates)"}
-      ]},
-      { crops:coolBrassicas, items:[
-        {cat:"green", date:weeksBefore(lf,7), note:"Start indoors or undercover (6–8 wks before last frost)"},
-        {cat:"yellow", date:weeksBefore(lf,3), note:"Transplant outdoors (2–4 wks before last frost)"},
-        {cat:"green", date:new Date(lf.getFullYear(), 6, 15), note:"Start indoors or undercover again for a fall crop"},
-        {cat:"yellow", date:weeksBefore(ff,7), note:"Transplant fall crop outdoors (~7 wks before first frost)"}
       ]},
       { crops:quickGreens, items:[
         {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"}
@@ -1246,20 +1416,12 @@
       { crops:rootCrops, items:[
         {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"}
       ]},
-      { crops:["Garlic"], items:[
-        {cat:"blue", date:new Date(ff.getFullYear(), 9, 15), note:"Plant cloves (October–November)"},
-        {cat:"blue", date:new Date(ff.getFullYear(), 10, 5), note:"Plant cloves (October–November)"}
-      ]},
-      { crops:["Onions","Leeks","Celery"], items:[
-        {cat:"green", date:weeksBefore(lf,11), note:"Start indoors or undercover (10–12 wks before last frost)"}
-      ]},
       { crops:["Shelling Peas","Snap Peas"], items:[
         {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"},
         {cat:"blue", date:weeksBefore(ff,9), note:"Direct sow again for a fall crop (~9 wks before first frost)"}
       ]},
       { crops:["Parsley","Dill"], items:[
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost"},
-        {cat:"green", date:weeksBefore(lf,5), note:"Or start indoors or undercover (4–6 wks before last frost)"}
+        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost"}
       ]},
       { crops:["Nasturtium","Marigolds","Zinnias","Borage","Sunflowers"], items:[
         {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost — easy, pollinator-friendly"}
@@ -1282,16 +1444,16 @@
     });
 
     // Transplanting the warm-season starts isn't a single-day event —
-    // give it a real window (not just the week right after last frost)
-    // plus a later "still time" window for anyone running behind,
-    // capped so it's never suggested too late to fruit.
-    var tpebLateCap = weeksBefore(ff,10);
-    var tpebWindow1End = weeksAfter(lf,5);
-    var tpebWindow2Start = weeksAfter(lf,7);
-    var tpebWindow2End = weeksAfter(lf,12) < tpebLateCap ? weeksAfter(lf,12) : tpebLateCap;
-    addSuccession(warmStarts, "yellow", weeksAfter(lf,0.5), tpebWindow1End, 2,
-      "Transplant outdoors after last frost");
-    addSuccession(warmStarts, "yellow", tpebWindow2Start, tpebWindow2End, 3,
+    // the WNC schedule gives the main window (tomatoes/basil just
+    // after last frost, peppers/eggplant a few weeks later since they
+    // need warmer soil); add a later "still time" window for anyone
+    // running behind, capped so it's never suggested too late to fruit.
+    var lateCap = weeksBefore(ff,10);
+    addSuccession(["Tomatoes","Basil","Tulsi Basil"], "yellow", weeksAfter(lf,3),
+      weeksAfter(lf,8) < lateCap ? weeksAfter(lf,8) : lateCap, 3,
+      "Still time to transplant if you're running behind — they'll just mature a bit later");
+    addSuccession(["Peppers","Eggplant"], "yellow", weeksAfter(lf,5),
+      weeksAfter(lf,10) < lateCap ? weeksAfter(lf,10) : lateCap, 3,
       "Still time to transplant if you're running behind — they'll just mature a bit later");
 
     // ---- Succession sowings: same crop, planted every few weeks
@@ -1351,6 +1513,7 @@
     state.lf = lf;
     state.ff = ff;
     state.todayMonth = todayMonth;
+    if(!state.activeFilter) state.activeFilter = ALL_CATS;
 
     // Seasonal rhythm box
     var phase = getCurrentPhase(todayMonth);
@@ -1358,18 +1521,37 @@
     seasonSubtitle.textContent = phase.subtitle;
     seasonTasks.innerHTML = phase.tasks.map(function(t){ return "<li>" + escapeHtml(t) + "</li>"; }).join("");
 
+    renderCalendarViews();
+  }
+
+  function entryLine(entry){
+    var weekPart = entry.week ? "Week " + entry.week + ": " : "";
+    var notePart = entry.note ? " — " + escapeHtml(entry.note) : "";
+    return "<strong>" + weekPart + escapeHtml(entry.crops) + "</strong>" + notePart;
+  }
+
+  function renderCalendarViews(){
+    var monthData = state.monthData;
+    var todayMonth = state.todayMonth;
+    var activeCats = state.activeFilter || ALL_CATS;
+
+    legendEl.innerHTML = activeCats.map(function(cat){
+      return '<div class="legend-item"><span class="swatch ' + cat + '"></span> ' + CAT_LABEL[cat] + '</div>';
+    }).join("");
+
     // Highlight box
     hlTitle.textContent = "What to do this month — " + MONTHS[todayMonth];
     var cur = monthData[todayMonth];
-    if(!cur.green.length && !cur.yellow.length && !cur.blue.length){
-      hlBody.innerHTML = '<p class="hl-empty">No major planting tasks this month — a good time for weeding, watering, and harvesting.</p>';
+    var curHasAny = activeCats.some(function(cat){ return cur[cat].length; });
+    if(!curHasAny){
+      hlBody.innerHTML = '<p class="hl-empty">Nothing scheduled this month in this view — a good time for weeding, watering, and harvesting.</p>';
     } else {
       var html = '<div class="hl-cats">';
-      ["green","yellow","blue"].forEach(function(cat){
+      activeCats.forEach(function(cat){
         if(cur[cat].length){
           html += '<div class="hl-cat"><div class="hl-cat-title">' + CAT_LABEL[cat] + '</div><ul>';
           cur[cat].forEach(function(entry){
-            html += "<li>" + escapeHtml(entry.crops) + " — " + escapeHtml(entry.note) + "</li>";
+            html += "<li>" + entryLine(entry) + "</li>";
           });
           html += "</ul></div>";
         }
@@ -1385,17 +1567,19 @@
       var isCurrent = (i === todayMonth);
       gridHtml += '<div class="month-card' + (isCurrent ? " is-current" : "") + '">';
       gridHtml += "<h3>" + MONTHS[i] + (isCurrent ? '<span class="now-badge">Now</span>' : "") + "</h3>";
-      ["green","yellow","blue"].forEach(function(cat){
+      var monthHasAny = false;
+      activeCats.forEach(function(cat){
         if(d[cat].length){
+          monthHasAny = true;
           gridHtml += '<div class="cat cat-' + cat + '"><div class="cat-label">' + CAT_LABEL[cat] + '</div><ul>';
           d[cat].forEach(function(entry){
-            gridHtml += "<li><strong>" + escapeHtml(entry.crops) + "</strong> — " + escapeHtml(entry.note) + "</li>";
+            gridHtml += "<li>" + entryLine(entry) + "</li>";
           });
           gridHtml += "</ul></div>";
         }
       });
-      if(!d.green.length && !d.yellow.length && !d.blue.length){
-        gridHtml += '<p class="empty">No scheduled planting tasks.</p>';
+      if(!monthHasAny){
+        gridHtml += '<p class="empty">Nothing scheduled this month in this view.</p>';
       }
       gridHtml += "</div>";
     }
@@ -1409,6 +1593,21 @@
   // rasterizing a colorful multi-column grid onto a print page: this
   // produces a plain, clean, reliably-paginated text document instead.
   // ---------------------------------------------------------------
+  var MONTH_ONE_LINERS = [
+    "Deep winter sowing — alliums, celery, and the first cole crops go in under lights.",
+    "Peak indoor-sowing season — peppers, eggplant, and a wave of cool-season starts.",
+    "The busiest sowing month of the year — tomatoes go in, brassicas go out.",
+    "Transition month — sweet potato slips, okra, and the last indoor starts before the big outdoor push.",
+    "Main warm-season planting window — the garden goes all-in after last frost.",
+    "Settling into summer — sweet potatoes go out, a second corn planting staggers the harvest.",
+    "The most commonly missed window — sow fall brassicas now or lose the season.",
+    "Your second spring — cool-season crops sown now carry through autumn.",
+    "Heavy harvest month, with the last outdoor sowings before nights turn cold.",
+    "Plant garlic, and harvest and cure storage crops before hard frost.",
+    "Close out the season — harvest, cure, store, and get cover crops and overwintering peas in.",
+    "The garden year begins again — long-season alliums go in while you plan ahead."
+  ];
+
   function buildPdfDocument(){
     var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" });
     var pageWidth = doc.internal.pageSize.getWidth();
@@ -1420,24 +1619,18 @@
     var GREEN_DARK = [32, 64, 15];
     var TEXT = [35, 35, 35];
     var MUTED = [108, 111, 104];
-    var CAT_COLOR = { green: [45, 90, 27], yellow: [163, 105, 10], blue: [38, 100, 143] };
+    var CAT_COLOR = {
+      green: [45, 90, 27], yellow: [163, 105, 10], blue: [38, 100, 143],
+      harvest: [168, 68, 36], soil: [107, 74, 47], maint: [86, 95, 104]
+    };
 
     function setColor(rgb){ doc.setTextColor(rgb[0], rgb[1], rgb[2]); }
 
     function ensureSpace(needed){
-      if(y + needed > pageHeight - margin){
+      if(y + needed > pageHeight - margin - 16){
         doc.addPage();
         y = margin;
       }
-    }
-
-    function heading(text, size, color, spacingAfter){
-      ensureSpace(size + spacingAfter);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(size);
-      setColor(color || TEXT);
-      doc.text(text, margin, y);
-      y += size * 0.9 + spacingAfter;
     }
 
     function bodyText(text, size, color, opts){
@@ -1456,26 +1649,6 @@
       y += opts.spacingAfter || 0;
     }
 
-    function bulletList(items, size, color, opts){
-      opts = opts || {};
-      var indent = opts.indent != null ? opts.indent : 14;
-      var bulletGap = 10;
-      doc.setFont("helvetica", opts.bold ? "bold" : "normal");
-      doc.setFontSize(size);
-      setColor(color || TEXT);
-      var lineHeight = size * 1.35;
-      items.forEach(function(item){
-        var lines = doc.splitTextToSize(item, contentWidth - indent - bulletGap);
-        lines.forEach(function(line, li){
-          ensureSpace(lineHeight);
-          if(li === 0){ doc.text("•", margin + indent, y); }
-          doc.text(line, margin + indent + bulletGap, y);
-          y += lineHeight;
-        });
-        y += opts.itemSpacing != null ? opts.itemSpacing : 3;
-      });
-    }
-
     function ruleLine(spacingBefore, spacingAfter){
       ensureSpace(spacingBefore + 1 + spacingAfter);
       y += spacingBefore;
@@ -1485,79 +1658,86 @@
       y += spacingAfter;
     }
 
-    // ---- Title ----
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    setColor(GREEN_DARK);
-    doc.text("Radical Gardening", margin, y);
-    y += 22;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(11);
-    setColor(MUTED);
-    doc.text("Personalized Planting Calendar", margin, y);
-    y += 26;
-
-    // ---- Summary ----
     var lf = state.lf, ff = state.ff;
-    var seasonDays = Math.round((ff - lf) / 86400000);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11.5);
-    setColor(TEXT);
-    doc.text("Zone " + state.zone + "    |    Last Spring Frost: " + formatDate(lf) + "    |    First Fall Frost: " + formatDate(ff), margin, y);
-    y += 18;
-    if(state.location){
-      bodyText("Near " + state.location.name + (state.location.admin1 ? ", " + state.location.admin1 : "") + " · ZIP " + state.zip, 9.5, MUTED);
-    }
-    bodyText("Your growing season runs about " + seasonDays + " days, from " + formatDate(lf) + " to " + formatDate(ff) + ".", 10.5, TEXT, { spacingAfter: 6 });
-
-    ruleLine(4, 14);
-
-    // ---- Seasonal rhythm ----
-    var phase = getCurrentPhase(state.todayMonth != null ? state.todayMonth : new Date().getMonth());
-    heading("Where You Are in the Season", 13, GREEN_DARK, 2);
-    bodyText(phase.title + " — " + phase.subtitle, 10, MUTED, { italic: true, spacingAfter: 6 });
-    bulletList(phase.tasks, 9.7, TEXT, { itemSpacing: 4 });
-
-    ruleLine(6, 14);
-
-    // ---- Month by month ----
-    heading("Month-by-Month Calendar", 14, GREEN_DARK, 6);
-    bodyText("Green = Start Indoors/Undercover   ·   Yellow = Transplant Outdoors   ·   Blue = Direct Sow", 9, MUTED, { spacingAfter: 8 });
-
     var monthData = state.monthData;
+    var activeCats = state.activeFilter || ALL_CATS;
+
     for(var m = 0; m < 12; m++){
-      var d = monthData[m];
-      ensureSpace(20);
+      if(m > 0){ doc.addPage(); y = margin; }
+
+      // ---- Page header: month, "this month" flag, frost/zone line on every page ----
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(12.5);
+      doc.setFontSize(20);
       setColor(GREEN_DARK);
-      doc.text(MONTHS[m] + (m === state.todayMonth ? "  (this month)" : ""), margin, y);
+      doc.text(MONTHS[m] + (m === state.todayMonth ? "   •   This Month" : ""), margin, y);
+      y += 20;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.3);
+      setColor(TEXT);
+      doc.text("Zone " + state.zone + "   |   Last Frost: " + formatDate(lf) + "   |   First Frost: " + formatDate(ff), margin, y);
       y += 16;
 
-      ["green", "yellow", "blue"].forEach(function(cat){
-        if(d[cat].length){
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(9);
-          setColor(CAT_COLOR[cat]);
-          ensureSpace(12);
-          doc.text(CAT_LABEL[cat].toUpperCase(), margin + 10, y);
-          y += 12;
-          var items = d[cat].map(function(entry){ return entry.crops + " — " + entry.note; });
-          bulletList(items, 9.6, TEXT, { indent: 22, itemSpacing: 2 });
-        }
+      bodyText(MONTH_ONE_LINERS[m], 10.3, MUTED, { italic: true, spacingAfter: 6 });
+
+      // ---- Compact color-key, every page ----
+      var keyX = margin;
+      doc.setFontSize(7.8);
+      activeCats.forEach(function(cat){
+        doc.setFillColor(CAT_COLOR[cat][0], CAT_COLOR[cat][1], CAT_COLOR[cat][2]);
+        doc.rect(keyX, y - 7, 7, 7, "F");
+        doc.setFont("helvetica", "normal");
+        setColor(MUTED);
+        doc.text(CAT_LABEL[cat], keyX + 10, y);
+        keyX += 10 + doc.getTextWidth(CAT_LABEL[cat]) + 14;
       });
-      if(!d.green.length && !d.yellow.length && !d.blue.length){
-        bodyText("No scheduled planting tasks.", 9.6, MUTED, { italic: true, indent: 10 });
+      y += 14;
+
+      ruleLine(0, 10);
+
+      // ---- Week-grouped tasks ----
+      var d = monthData[m];
+      var anyContent = false;
+      for(var wk = 1; wk <= 4; wk++){
+        var weekEntries = [];
+        activeCats.forEach(function(cat){
+          d[cat].forEach(function(entry){
+            if(entry.week === wk) weekEntries.push({ cat: cat, entry: entry });
+          });
+        });
+        if(!weekEntries.length) continue;
+        anyContent = true;
+
+        ensureSpace(14);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.8);
+        setColor(GREEN_DARK);
+        doc.text("Week " + wk, margin, y);
+        y += 13;
+
+        weekEntries.forEach(function(we){
+          var label = we.entry.crops + (we.entry.note ? " — " + we.entry.note : "");
+          var lines = doc.splitTextToSize(label, contentWidth - 20);
+          lines.forEach(function(line, li){
+            ensureSpace(12);
+            if(li === 0){
+              doc.setFillColor(CAT_COLOR[we.cat][0], CAT_COLOR[we.cat][1], CAT_COLOR[we.cat][2]);
+              doc.rect(margin + 4, y - 7, 7, 7, "F");
+            }
+            doc.setFont("helvetica", li === 0 ? "bold" : "normal");
+            doc.setFontSize(9.3);
+            setColor(TEXT);
+            doc.text(line, margin + 18, y);
+            y += 12;
+          });
+        });
+        y += 4;
       }
-      y += 8;
+
+      if(!anyContent){
+        bodyText("Nothing scheduled this month in this view.", 9.6, MUTED, { italic: true });
+      }
     }
-
-    ruleLine(4, 14);
-
-    // ---- Thriving Garden Checklist ----
-    heading("The Thriving Garden Checklist", 14, GREEN_DARK, 2);
-    bodyText("Not a to-do list — a way of seeing.", 10, MUTED, { italic: true, spacingAfter: 6 });
-    bulletList(CHECKLIST_ITEMS, 9.7, TEXT, { itemSpacing: 6 });
 
     // ---- Footer ----
     var pageCount = doc.internal.getNumberOfPages();
@@ -1576,6 +1756,16 @@
   // ---------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------
+  taskToggle.querySelectorAll(".toggle-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      taskToggle.querySelectorAll(".toggle-btn").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      var filter = btn.getAttribute("data-filter");
+      state.activeFilter = filter === "planning" ? PLANTING_CATS : filter === "other" ? OTHER_TASK_CATS : ALL_CATS;
+      if(state.monthData) renderCalendarViews();
+    });
+  });
+
   printBtn.addEventListener("click", function(){ window.print(); });
 
   pdfBtn.addEventListener("click", function(){
@@ -1588,12 +1778,81 @@
     doc.save("radical-gardening-calendar-" + (state.zip || "calendar") + ".pdf");
   });
 
+  // ---------------------------------------------------------------
+  // Phone calendar export (.ics) — one yearly-recurring all-day event
+  // per task, importable into Apple/Google/Outlook calendars. Always
+  // includes every task type regardless of the on-screen toggle,
+  // since this is a one-time import meant to cover everything.
+  // ---------------------------------------------------------------
+  function icsEscape(text){
+    return String(text).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  }
+  function icsFoldLine(line){
+    if(line.length <= 74) return line;
+    var out = line.slice(0,74);
+    var rest = line.slice(74);
+    while(rest.length > 0){
+      out += "\r\n " + rest.slice(0,73);
+      rest = rest.slice(73);
+    }
+    return out;
+  }
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+
+  function buildIcsFile(){
+    var monthData = state.monthData;
+    var year = new Date().getFullYear();
+    var now = new Date();
+    var stamp = now.getUTCFullYear() + pad2(now.getUTCMonth()+1) + pad2(now.getUTCDate()) +
+      "T" + pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Radical Gardening//Planting Calendar//EN", "CALSCALE:GREGORIAN"];
+    var uid = 0;
+
+    for(var m=0; m<12; m++){
+      ALL_CATS.forEach(function(cat){
+        monthData[m][cat].forEach(function(entry){
+          uid++;
+          var day = Math.min(28, (entry.week - 1) * 7 + 1);
+          var dateStr = year + pad2(m+1) + pad2(day);
+          var summary = CAT_LABEL[cat] + ": " + entry.crops;
+          lines.push("BEGIN:VEVENT");
+          lines.push("UID:rg-" + year + "-" + m + "-" + uid + "@radical-gardening");
+          lines.push("DTSTAMP:" + stamp);
+          lines.push(icsFoldLine("DTSTART;VALUE=DATE:" + dateStr));
+          lines.push(icsFoldLine("SUMMARY:" + icsEscape(summary)));
+          if(entry.note){
+            lines.push(icsFoldLine("DESCRIPTION:" + icsEscape(entry.note)));
+          }
+          lines.push("RRULE:FREQ=YEARLY");
+          lines.push("END:VEVENT");
+        });
+      });
+    }
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+
+  icsBtn.addEventListener("click", function(){
+    if(!state.monthData) return;
+    var content = buildIcsFile();
+    var blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "radical-gardening-calendar-" + (state.zip || "calendar") + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  });
+
   startOverBtn.addEventListener("click", function(){
     zipInput.value = "";
     zipError.textContent = "";
     state = { zip:"", zone:null, location:null };
     document.querySelectorAll('#cropLevelsContainer input[type=checkbox]').forEach(function(b){ b.checked = false; });
     cropError.textContent = "";
+    taskToggle.querySelectorAll(".toggle-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-filter") === "all"); });
     showScreen(landingScreen);
   });
 
