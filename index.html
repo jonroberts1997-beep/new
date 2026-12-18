@@ -421,12 +421,30 @@
   .seasonal-box li{margin-bottom:6px;}
 
   /* task-type toggle */
+  .view-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:16px;
+  }
   .task-toggle{
     display:flex;
     flex-wrap:wrap;
     gap:8px;
     justify-content:center;
-    margin-bottom:16px;
+  }
+  .view-mode-btn{
+    background:none;
+    border:none;
+    color:var(--forest-dark);
+    font-family:var(--font);
+    font-weight:700;
+    font-size:0.85rem;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:4px;
   }
   .toggle-btn{
     background:#fff;
@@ -504,6 +522,72 @@
     padding:2px 7px;
     border-radius:10px;
   }
+  /* day-grid calendar view */
+  .cal-grid-month{
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 14px 16px;
+    break-inside:avoid;
+  }
+  .cal-grid-month.is-current{
+    border:2px solid var(--green);
+    box-shadow:0 2px 12px rgba(45,90,27,0.15);
+  }
+  .cal-grid-month h3{
+    margin:0 0 8px;
+    font-size:1.05rem;
+    font-weight:700;
+    color:var(--green-dark);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .cal-grid-dow{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:2px;
+    font-size:0.62rem;
+    font-weight:700;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    margin-bottom:3px;
+  }
+  .cal-grid-days{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:2px;
+  }
+  .cal-grid-cell{
+    min-height:58px;
+    border:1px solid var(--border);
+    border-radius:3px;
+    padding:2px 3px;
+    font-size:0.6rem;
+    overflow:hidden;
+  }
+  .cal-grid-cell.empty{border:none;}
+  .cal-day-num{font-weight:700;color:var(--muted);font-size:0.62rem;margin-bottom:1px;}
+  .day-chip{
+    border-radius:3px;
+    padding:1px 3px;
+    margin-bottom:1px;
+    line-height:1.25;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    color:#fff;
+    font-weight:600;
+  }
+  .day-chip.cat-green{background:var(--green);}
+  .day-chip.cat-yellow{background:var(--yellow-dark);}
+  .day-chip.cat-blue{background:var(--blue);}
+  .day-chip.cat-harvest{background:var(--harvest);}
+  .day-chip.cat-soil{background:var(--soil);}
+  .day-chip.cat-maint{background:var(--maint);}
+  .day-chip-more{font-size:0.58rem;color:var(--muted);font-weight:700;}
+
   .cat{
     border-radius:8px;
     padding:8px 10px;
@@ -592,13 +676,14 @@
     .legend{gap:10px 14px;padding:12px 16px;}
     .prompt-actions{flex-wrap:wrap;}
     .prompt-actions .btn-secondary{flex:1 1 auto;}
+    .cal-grid-cell{min-height:44px;font-size:0.55rem;}
   }
 
   @media print{
     body{background:#fff;}
     .no-print{display:none !important;}
     .wrap{padding:0;max-width:100%;}
-    .month-card{break-inside:avoid;}
+    .month-card, .cal-grid-month{break-inside:avoid;}
     .highlight-box{background:#fff !important;color:var(--text) !important;border:1.5px solid var(--green);}
     .calendar-grid{grid-template-columns:repeat(3,1fr);}
   }
@@ -719,10 +804,12 @@
         <div id="hlBody"></div>
       </div>
 
-      <div class="task-toggle no-print" id="taskToggle">
-        <button type="button" class="toggle-btn active" data-filter="all">All Tasks</button>
-        <button type="button" class="toggle-btn" data-filter="planning">Crop Planning Only</button>
-        <button type="button" class="toggle-btn" data-filter="other">Other Garden Tasks</button>
+      <div class="view-row no-print">
+        <div class="task-toggle" id="taskToggle">
+          <button type="button" class="toggle-btn active" data-view="crop">Crop Calendar</button>
+          <button type="button" class="toggle-btn" data-view="tasks">Garden Tasks</button>
+        </div>
+        <button type="button" class="view-mode-btn" id="viewModeBtn">Switch to Calendar View</button>
       </div>
 
       <div class="legend" id="legend"></div>
@@ -761,9 +848,20 @@
 
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var CAT_LABEL = {green:"Start Indoors / Undercover", yellow:"Transplant Outdoors", blue:"Direct Sow", harvest:"Harvest", soil:"Soil Work", maint:"Maintenance"};
-  var PLANTING_CATS = ["green","yellow","blue"];
-  var OTHER_TASK_CATS = ["harvest","soil","maint"];
-  var ALL_CATS = PLANTING_CATS.concat(OTHER_TASK_CATS);
+  var ALL_CATS = ["green","yellow","blue","harvest","soil","maint"];
+
+  // Garden tasks (non-crop-specific) keep the sheet's own category names
+  // as labels, each mapped onto one of the same 6 swatch colors so the
+  // two views can reuse all existing legend/box/PDF styling.
+  var GARDEN_CATEGORIES = ["Planning","Seed starting","Soil and cover crops","Support and training",
+    "Fertilizing","Watering","Pests and disease","Weeding and mulching","Frost and season extension",
+    "Harvest and preserving","Orchard and perennials","Weekly rhythm"];
+  var GARDEN_CAT_COLOR = {
+    "Planning":"maint", "Seed starting":"green", "Soil and cover crops":"soil",
+    "Support and training":"maint", "Fertilizing":"yellow", "Watering":"yellow",
+    "Pests and disease":"blue", "Weeding and mulching":"soil", "Frost and season extension":"blue",
+    "Harvest and preserving":"harvest", "Orchard and perennials":"green", "Weekly rhythm":"maint"
+  };
 
   // ---------------------------------------------------------------
   // Kitchen Garden Crops — the curated, selectable crop list, grouped
@@ -1132,6 +1230,7 @@
   var calendarGrid = document.getElementById("calendarGrid");
   var legendEl = document.getElementById("legend");
   var taskToggle = document.getElementById("taskToggle");
+  var viewModeBtn = document.getElementById("viewModeBtn");
 
   var printBtn = document.getElementById("printBtn");
   var pdfBtn = document.getElementById("pdfBtn");
@@ -1303,307 +1402,340 @@
   // ---------------------------------------------------------------
   // Calendar generation
   // ---------------------------------------------------------------
-  function weeksBefore(d, w){ return new Date(d.getTime() - w * 7 * 86400000); }
-  function weeksAfter(d, w){ return new Date(d.getTime() + w * 7 * 86400000); }
-
   // ---------------------------------------------------------------
-  // Western NC master planting schedule — real week-by-week timing
-  // from an actual WNC grower, calibrated to a last frost of May 1
-  // and a first frost of ~Oct 15. Most rows are calendar-fixed
-  // (day-length driven — alliums in December, garlic in October) and
-  // shift with the whole "map" when a user's frost dates differ from
-  // WNC's; a handful of rows the source explicitly ties to frost
-  // ("tomatoes 6-8 wks before last frost") instead resolve directly
-  // from the user's own entered frost dates, same as the rest of the
-  // app's crop timing.
+  // Calendar generation — driven entirely by Jon's planting-rules
+  // Google Sheet (Crop rules + Garden tasks tabs). Every row is one
+  // task anchored to Last frost, First frost, or a Fixed calendar
+  // date (Jan 1, same for every user), with a weeks-from-anchor
+  // offset, a window (how many weeks the task stays open), and an
+  // optional repeat-every-N-weeks for succession sowings. The sheet
+  // itself only needed to say when each sheet row would NOTE itself
+  // for the reference Asheville frost dates; the app recomputes every
+  // date fresh from whichever frost dates the client enters (or that
+  // NOAA returns), so the one sheet serves every climate, not just
+  // Western NC.
   // ---------------------------------------------------------------
-  var WNC_LF_REF = new Date(2024, 4, 1);   // May 1 — WNC reference last frost
-  var WNC_FF_REF = new Date(2024, 9, 15);  // Oct 15 — WNC reference first frost
-
-  function wd(year, month0, week){
-    var day = Math.min(28, (week - 1) * 7 + 1);
-    return new Date(year, month0, day);
-  }
-  function fr(anchor, weeks){ return { anchor: anchor, weeks: weeks }; }
-
-  var WNC_SCHEDULE = [
-    // ---- December: the garden year begins with alliums ----
-    { crops:["Onions","Leeks"], cat:"green", date:wd(2023,11,3),
-      note:"Starting alliums this early gives them the long growing season they need. They're slow from seed, so the earlier the better." },
-
-    // ---- January ----
-    { crops:["Celery","Broccoli","Kale","Cabbage","Collards"], cat:"green", date:wd(2024,0,3),
-      note:"Celery is slow from seed, so start now for late-spring transplanting. Cole crops started now are ready to plant out in early March. Continue sowing onions and leeks." },
-
-    // ---- February ----
-    { crops:["Swiss Chard","Spinach","Onions"], cat:"green", date:wd(2024,1,1), note:null },
-    { crops:["Lettuce"], cat:"green", date:wd(2024,1,2),
-      note:"First of 3 to 5 plantings through the season. Succession sow every 3 to 4 weeks for continuous harvest." },
-    { crops:["Parsley","Cilantro","Dill","Turnips","Fennel"], cat:"green", date:wd(2024,1,2), note:null },
-    { crops:["Eggplant","Peppers"], cat:"green", frost:fr("lf",-9),
-      note:"Peppers and eggplant need a long head start: 8 to 10 weeks before last frost. Start them by the end of February at the latest." },
-    { crops:["Potatoes"], cat:"maint", date:wd(2024,1,3),
-      note:"Chit (pre-sprout) seed potatoes indoors in a cool, bright spot before planting out in March." },
-
-    // ---- March: the busiest indoor-sowing month ----
-    { crops:["Broccoli","Kale","Cabbage","Collards"], cat:"yellow", date:wd(2024,2,1), note:null },
-    { crops:["Shelling Peas","Beets"], cat:"green", date:wd(2024,2,1), note:null },
-    { crops:["Shelling Peas","Carrots","Beets","Spinach","Lettuce","Onions","Dill"], cat:"blue", date:wd(2024,2,1),
-      note:"All frost-tolerant. Direct sow as soon as the soil is workable." },
-    { crops:["Tomatoes"], cat:"green", frost:fr("lf",-7),
-      note:"Tomatoes go in 6 to 8 weeks before last frost: mid-March for a May 1 last frost. Anything started in January or February is getting ready to transplant." },
-    { crops:["Parsley","Celery","Swiss Chard","Onions","Lettuce"], cat:"yellow", date:wd(2024,2,4), note:null },
-    { crops:["Potatoes"], cat:"blue", date:wd(2024,2,4), note:"First early varieties." },
-
-    // ---- April ----
-    { crops:["Okra","Leeks"], cat:"green", date:wd(2024,3,1), note:null },
-    { crops:["Basil"], cat:"green", frost:fr("lf",-4.5),
-      note:"Basil needs warmth. Don't rush it outside. Start it 4 to 5 weeks before last frost." },
-    { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,1),
-      note:"Start slips: set tubers in water or soil. They take 4 to 6 weeks to be ready for planting." },
-    { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,3), note:"Take cuttings from established slips." },
-
-    // ---- May: the main warm-season planting window ----
-    { crops:["Tomatoes","Basil"], cat:"yellow", frost:fr("lf",1),
-      note:"Transplant after last frost, once nights are consistently above 50°F (10°C)." },
-    { crops:["Okra"], cat:"yellow", frost:fr("lf",1), note:null },
-    { crops:["Green Beans","Dry Beans","Zucchini","Winter Squash","Cucumbers","Corn","Watermelon","Cantaloupe"], cat:"blue", frost:fr("lf",1.5),
-      note:"This is your main warm-season direct-sow window." },
-    { crops:["Peppers","Eggplant"], cat:"yellow", frost:fr("lf",3),
-      note:"Do not rush peppers and eggplant outside. They stall in cold soil and never fully recover. Warm soil matters as much as air temperature." },
-
-    // ---- June ----
-    { crops:["Sweet Potatoes"], cat:"yellow", frost:fr("lf",6), note:"Slips go in once soil is reliably warm." },
-    { crops:["Corn"], cat:"blue", frost:fr("lf",6), note:"A second planting staggers your corn harvest." },
-
-    // ---- July: the most commonly missed window ----
-    { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"green", frost:fr("ff",-13),
-      note:"This is the most commonly missed window in a garden. Starting fall brassicas now for an October harvest is the key to extending your season. If you miss this window, your garden dies in September." },
-
-    // ---- August: your second spring ----
-    { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"yellow", frost:fr("ff",-9),
-      note:"Transplant the fall brassicas started in July." },
-
-    // ---- October ----
-    { crops:["Garlic"], cat:"blue", date:wd(2024,9,1),
-      note:"Plant garlic 4 to 6 weeks before the ground freezes. It establishes roots before winter and produces a full harvest the following July, one of the highest-return, lowest-effort things you can do in the garden." },
-    { crops:["Potatoes","Winter Squash","Onions","Dry Beans"], cat:"harvest", date:wd(2024,9,3),
-      note:"Harvest and cure storage crops as they mature. Carrots and parsnip-type roots are often sweeter after a frost." },
-
-    // ---- November ----
-    { crops:["Shelling Peas"], cat:"blue", date:wd(2024,10,1),
-      note:"Sow to overwinter as small plants, late October to early November." },
-    { crops:[], cat:"soil", date:wd(2024,10,3),
-      note:"Clear spent crops and sow cover crops or top-dress with compost right away. Don't leave beds bare." },
-
-    // ---- November–December: harvest, store, restore ----
-    { crops:["Kale","Spinach","Swiss Chard"], cat:"harvest", date:wd(2024,10,4),
-      note:"Harvest under cover through the cold months." },
-    { crops:["Potatoes","Winter Squash","Onions","Garlic","Dry Beans"], cat:"harvest", date:wd(2024,11,2),
-      note:"Store and preserve what you've harvested." },
-    { crops:[], cat:"maint", date:wd(2024,11,3),
-      note:"Plan next year. Review your journal honestly (what worked, what didn't), order seeds, and update your calendar." },
-
-    // ---- Soil work & maintenance, drawn from the seasonal rhythm ----
-    { crops:[], cat:"soil", date:wd(2024,1,1), note:"Top-dress beds with compost before planting begins." },
-    { crops:[], cat:"maint", date:wd(2024,3,3), note:"Weed consistently while plants are establishing." },
-    { crops:[], cat:"soil", date:wd(2024,4,2), note:"Mulch heavily around everything that's in the ground." },
-    { crops:["Tomatoes","Peppers","Eggplant","Zucchini","Cucumbers","Watermelon","Cantaloupe","Okra","Green Beans"], cat:"maint", date:wd(2024,5,2),
-      note:"Feed fruiting crops with liquid fertilizer every 2 weeks to a month." },
-    { crops:[], cat:"maint", date:wd(2024,6,2), note:"Walk the garden at least weekly for pests and disease." },
-    { crops:[], cat:"soil", date:wd(2024,10,1), note:"Apply a thick layer of mulch and compost over beds before winter." },
-    { crops:[], cat:"maint", date:wd(2023,11,1), note:"Order seeds and tools, and source materials for the year ahead." }
-  ];
-
-  // Ignores the (sometimes arbitrary) year attached to a Date and
-  // compares only month/day — needed because `ff` can land in either
-  // the reference year or the next one depending on what a user
-  // entered, which would otherwise throw off the day-count shift.
-  function monthDayDiffDays(a, b){
-    var aUTC = Date.UTC(2000, a.getMonth(), a.getDate());
-    var bUTC = Date.UTC(2000, b.getMonth(), b.getDate());
-    return (aUTC - bUTC) / 86400000;
+  function addWeeksDate(date, weeks){
+    var d = new Date(date.getTime());
+    d.setDate(d.getDate() + weeks * 7);
+    return d;
   }
 
-  function wncShiftDays(lf, ff){
-    return {
-      spring: monthDayDiffDays(lf, WNC_LF_REF),
-      fall: monthDayDiffDays(ff, WNC_FF_REF)
-    };
+  function anchorDateFor(anchor, lf, ff, fixedYear){
+    if(anchor === "lf") return lf;
+    if(anchor === "ff") return ff;
+    return new Date(fixedYear, 0, 1);
   }
 
-  // Calendar-fixed rows shift with whichever half of the year they
-  // fall in (Dec–Jun tracks the spring shift, Jul–Nov tracks the
-  // fall shift); frost-tagged rows resolve straight from the user's
-  // own last/first frost dates, exactly like the rest of the app.
-  function resolveWncDate(row, lf, ff, shifts){
-    if(row.frost){
-      var anchor = row.frost.anchor === "lf" ? lf : ff;
-      return weeksAfter(anchor, row.frost.weeks);
+  // Expands one rule row into the concrete calendar dates it actually
+  // lands on this year: one date per succession sowing if it repeats,
+  // otherwise a single date at the start of its window.
+  function expandRuleMarkers(rule, lf, ff, fixedYear){
+    var anchor = anchorDateFor(rule.anchor, lf, ff, fixedYear);
+    var start = addWeeksDate(anchor, rule.weeks);
+    var end = addWeeksDate(start, rule.window);
+    var markers = [];
+    if(rule.repeat){
+      var d = new Date(start.getTime());
+      var guard = 0;
+      while(d <= end && guard < 30){
+        markers.push(new Date(d.getTime()));
+        d = addWeeksDate(d, rule.repeat);
+        guard++;
+      }
+    } else {
+      markers.push(start);
     }
-    var m = row.date.getMonth();
-    var isSpringHalf = (m <= 5) || (m === 11);
-    var shiftDays = isSpringHalf ? shifts.spring : shifts.fall;
-    return new Date(row.date.getTime() + shiftDays * 86400000);
+    return { markers: markers, start: start, end: end };
   }
 
   function weekOfMonth(date){
     return Math.min(4, Math.ceil(date.getDate() / 7));
   }
 
+  // Crop-specific rules, one row per task, straight from the
+  // "Crop rules" sheet tab. cat is a keyword-classified task type
+  // (green=start indoors, yellow=transplant, blue=direct sow or an
+  // equivalent in-ground planting, harvest, soil=mulch/winter care,
+  // maint=everything else). The 3 crops the sheet marks "Extra" that
+  // aren't in the crop picker (Brussels sprouts, Shallots, Parsnips)
+  // are folded into their closest picker crop (Cabbage, Onions,
+  // Carrots) rather than left unreachable.
+  var CROP_RULES = [
+    {crop:"Potatoes",task:"Plant (early crop)",cat:"blue",anchor:"lf",weeks:-5,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"90 to 110",notes:"4 to 6 weeks before last frost. Your calendar had Feb wk 4 to Mar wk 2."},
+    {crop:"Potatoes",task:"Plant (main storage crop)",cat:"blue",anchor:"lf",weeks:2,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"90 to 110",notes:"Your storage crop timing, after soil warms. Your calendar had May wk 1-2."},
+    {crop:"Potatoes",task:"Harvest (early crop)",cat:"harvest",anchor:"lf",weeks:8,window:4,repeat:null,spacing:"12 in (30 cm)",dtm:"90 to 110",notes:"About 90 to 110 days after planting. Your calendar had Jun wk 3 to Jul wk 2."},
+    {crop:"Potatoes",task:"Harvest and cure (main crop)",cat:"harvest",anchor:"ff",weeks:-10,window:4,repeat:null,spacing:"12 in (30 cm)",dtm:"90 to 110",notes:"About 100 to 110 days after planting. Your calendar had Aug wk 4 to Sep wk 3."},
+    {crop:"Winter Squash",task:"Direct sow",cat:"blue",anchor:"lf",weeks:2,window:2,repeat:null,spacing:"36 in (90 cm)",dtm:"90 to 110",notes:"About 2 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Winter Squash",task:"Harvest and cure",cat:"harvest",anchor:"ff",weeks:-4,window:4,repeat:null,spacing:"36 in (90 cm)",dtm:"90 to 110",notes:"When skin is hard, before frost. Your calendar had Sep wk 3 to Oct wk 1."},
+    {crop:"Sweet Potatoes",task:"Pot up tubers for slips",cat:"green",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"100 to 120",notes:"About 6 weeks before planting out. Your calendar had Apr wk 1."},
+    {crop:"Sweet Potatoes",task:"Take cuttings (slips)",cat:"green",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"100 to 120",notes:"When sprouts are 6 to 8 in (15 to 20 cm) long. Your calendar had Apr wk 3."},
+    {crop:"Sweet Potatoes",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:3,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"100 to 120",notes:"2 to 4 weeks after last frost, soil 65°F or warmer. Your calendar had Jun wk 2-3."},
+    {crop:"Sweet Potatoes",task:"Harvest and cure",cat:"harvest",anchor:"ff",weeks:-4,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"100 to 120",notes:"Before first frost and before soil cools. Your calendar had Sep wk 4 to Oct wk 2."},
+    {crop:"Dry Beans",task:"Direct sow",cat:"blue",anchor:"lf",weeks:2,window:6,repeat:null,spacing:"4 in (10 cm)",dtm:"90 to 100",notes:"After soil warms; your June timing still fits. Your calendar had Jun wk 2-3."},
+    {crop:"Dry Beans",task:"Harvest when pods are dry",cat:"harvest",anchor:"ff",weeks:-6,window:4,repeat:null,spacing:"4 in (10 cm)",dtm:"90 to 100",notes:"Before wet fall weather and frost. Your calendar had Sep wk 2 to Oct wk 1."},
+    {crop:"Onions",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-12,window:2,repeat:null,spacing:"4 in (10 cm)",dtm:"100 to 120",notes:"10 to 12 weeks before last frost. Your calendar had Dec wk 3-4."},
+    {crop:"Onions",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"4 in (10 cm)",dtm:"100 to 120",notes:"Set out about 4 weeks before last frost. Your calendar had Mar wk 4."},
+    {crop:"Onions",task:"Harvest and cure",cat:"harvest",anchor:"ff",weeks:-16,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"100 to 120",notes:"Harvest in a sunny spell when tops fall over, cure before storing"},
+    {crop:"Garlic",task:"Cut scapes",cat:"maint",anchor:"lf",weeks:6,window:3,repeat:null,spacing:"6 in (15 cm)",dtm:"about 240 (overwinters)",notes:"Cut as they curl"},
+    {crop:"Garlic",task:"Harvest and cure",cat:"harvest",anchor:"lf",weeks:10,window:2,repeat:null,spacing:"6 in (15 cm)",dtm:"about 240 (overwinters)",notes:"When lower third of leaves have browned"},
+    {crop:"Garlic",task:"Plant cloves",cat:"blue",anchor:"ff",weeks:-2,window:4,repeat:null,spacing:"6 in (15 cm)",dtm:"about 240 (overwinters)",notes:"Within about 2 weeks either side of first frost. Your calendar had Oct wk 1-2."},
+    {crop:"Beets",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-4,window:8,repeat:3,spacing:"4 in (10 cm)",dtm:"55 to 65",notes:"2 to 4 weeks before last frost. Your calendar had Mar wk 1 to May wk 1."},
+    {crop:"Beets",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-11,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"55 to 65",notes:"8 to 11 weeks before first frost. Your calendar had Aug wk 3 to Sep wk 1."},
+    {crop:"Carrots",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-3,window:12,repeat:3,spacing:"2 in (5 cm)",dtm:"70 to 80",notes:"2 to 3 weeks before last frost, then every 3 weeks into June. Your calendar had Mar wk 1 to Jun wk 4."},
+    {crop:"Carrots",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-12,window:3,repeat:null,spacing:"2 in (5 cm)",dtm:"70 to 80",notes:"10 to 12 weeks before first frost. Your calendar had Aug wk 3."},
+    {crop:"Shelling Peas",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-6,window:3,repeat:null,spacing:"2 in (5 cm)",dtm:"60 to 70",notes:"Trellis at sowing"},
+    {crop:"Shelling Peas",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"2 in (5 cm)",dtm:"60 to 70",notes:"60 to 70 days plus 2 weeks for slower fall growth. Your calendar had Aug wk 2."},
+    {crop:"Corn",task:"Direct sow (first)",cat:"blue",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"9 in (23 cm)",dtm:"70 to 90",notes:"At or 1 week after last frost, soil 60°F or warmer. Your calendar had May wk 2-3."},
+    {crop:"Corn",task:"Direct sow (second)",cat:"blue",anchor:"lf",weeks:5,window:2,repeat:null,spacing:"9 in (23 cm)",dtm:"70 to 90",notes:"3 to 4 weeks after first sowing. Your calendar had Jun wk 2-3."},
+    {crop:"Tomatoes",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-7,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"70 to 85",notes:"6 to 8 weeks before last frost. Your calendar had Mar wk 2-3."},
+    {crop:"Tomatoes",task:"Pot up",cat:"green",anchor:"lf",weeks:-3,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"70 to 85",notes:"3 to 4 weeks after sowing. Your calendar had Apr wk 2-4."},
+    {crop:"Tomatoes",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"70 to 85",notes:"1 to 2 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Tomatoes",task:"Harvest everything before frost",cat:"harvest",anchor:"ff",weeks:-2,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"70 to 85",notes:"Frost risk starts about 2 weeks before the average date. Your calendar had Oct wk 1-2."},
+    {crop:"Peppers",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-10,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"8 to 10 weeks before last frost. Your calendar had Feb wk 3-4."},
+    {crop:"Peppers",task:"Pot up",cat:"green",anchor:"lf",weeks:-6,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"3 to 4 weeks after sowing. Your calendar had Apr wk 2-4."},
+    {crop:"Peppers",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:2,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"About 2 weeks after last frost. Your calendar had May wk 4."},
+    {crop:"Okra",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-2,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"55 to 65",notes:"4 weeks before setting out. Your calendar had Apr wk 1."},
+    {crop:"Okra",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:3,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"55 to 65",notes:"2 to 4 weeks after last frost, soil 65°F or warmer. Your calendar had May wk 2-3."},
+    {crop:"Eggplant",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-8,window:2,repeat:3,spacing:"24 in (60 cm)",dtm:"70 to 80",notes:"6 to 8 weeks before last frost. Your calendar had Feb wk 2-3."},
+    {crop:"Eggplant",task:"Pot up",cat:"green",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"70 to 80",notes:"3 to 4 weeks after sowing. Your calendar had Apr wk 2-4."},
+    {crop:"Eggplant",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:2,window:2,repeat:2,spacing:"24 in (60 cm)",dtm:"70 to 80",notes:"2 to 3 weeks after last frost. Your calendar had May wk 4."},
+    {crop:"Zucchini",task:"Direct sow (first)",cat:"blue",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"50 to 60",notes:"1 to 2 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Zucchini",task:"Direct sow (second)",cat:"blue",anchor:"ff",weeks:-16,window:3,repeat:null,spacing:"24 in (60 cm)",dtm:"50 to 60",notes:"Must mature 2 weeks before frost. Your calendar had Jul wk 1-2."},
+    {crop:"Green Beans",task:"Direct sow bush (first)",cat:"blue",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"4 in (10 cm)",dtm:"50 to 60",notes:"1 to 2 weeks after last frost, soil 60°F or warmer. Your calendar had May wk 2-3."},
+    {crop:"Green Beans",task:"Direct sow pole",cat:"blue",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"6 in (15 cm)",dtm:"60 to 70",notes:"1 to 2 weeks after last frost, soil 60°F or warmer. Your calendar had May wk 2-3."},
+    {crop:"Green Beans",task:"Direct sow bush (second)",cat:"blue",anchor:"ff",weeks:-15,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"50 to 60",notes:"Must mature 2 weeks before frost; last sowing about 12 weeks out. Your calendar had Jul wk 1-2."},
+    {crop:"Cucumbers",task:"Direct sow (first)",cat:"blue",anchor:"lf",weeks:2,window:2,repeat:null,spacing:"12 in (30 cm), trellised",dtm:"55 to 65",notes:"About 2 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Cucumbers",task:"Direct sow (second)",cat:"blue",anchor:"ff",weeks:-16,window:3,repeat:null,spacing:"12 in (30 cm), trellised",dtm:"55 to 65",notes:"Must mature 2 weeks before frost. Your calendar had Jul wk 1-2."},
+    {crop:"Watermelon",task:"Direct sow",cat:"blue",anchor:"lf",weeks:2,window:3,repeat:null,spacing:"36 in (90 cm)",dtm:"80 to 90",notes:"2 to 4 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Cantaloupe",task:"Direct sow",cat:"blue",anchor:"lf",weeks:2,window:3,repeat:null,spacing:"24 in (60 cm), trellised",dtm:"75 to 85",notes:"2 to 4 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Kale",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Kale",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60",notes:"About 4 weeks before last frost. Your calendar had Mar wk 1-2."},
+    {crop:"Kale",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Kale",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60",notes:"Net right away against cabbage moths"},
+    {crop:"Collards",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 75",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Collards",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:3,spacing:"18 in (45 cm)",dtm:"60 to 75",notes:"About 4 weeks before last frost. Your calendar had Mar wk 1-2."},
+    {crop:"Collards",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 75",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Collards",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:3,spacing:"18 in (45 cm)",dtm:"60 to 75",notes:"Net right away against cabbage moths"},
+    {crop:"Broccoli",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 70",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Broccoli",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 70",notes:"About 4 weeks before last frost, same as other brassicas. Your calendar had Mar wk 1-2."},
+    {crop:"Broccoli",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 70",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Broccoli",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 70",notes:"Net right away against cabbage moths"},
+    {crop:"Cabbage",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Cabbage",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"About 4 weeks before last frost. Your calendar had Mar wk 1-2."},
+    {crop:"Cabbage",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Cabbage",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"70 to 90",notes:"Net right away against cabbage moths"},
+    {crop:"Cauliflower",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 80",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Cauliflower",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 80",notes:"About 4 weeks before last frost, same as other brassicas. Your calendar had Mar wk 1-2."},
+    {crop:"Cauliflower",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 80",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Cauliflower",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"60 to 80",notes:"Net right away against cabbage moths"},
+    {crop:"Swiss Chard",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-7,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"50 to 60",notes:"4 to 6 weeks before setting out. Your calendar had Feb wk 1."},
+    {crop:"Swiss Chard",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:-2,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"50 to 60",notes:"About 2 weeks before last frost. Your calendar had Mar wk 4."},
+    {crop:"Swiss Chard",task:"Sow indoors (fall)",cat:"green",anchor:"ff",weeks:-17,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"50 to 60",notes:"4 to 6 weeks before fall transplanting. Your calendar had Jul wk 2-3."},
+    {crop:"Swiss Chard",task:"Transplant outdoors (fall)",cat:"yellow",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"50 to 60",notes:""},
+    {crop:"Leeks",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-12,window:2,repeat:null,spacing:"6 in (15 cm)",dtm:"120 to 150",notes:"8 to 10 weeks before setting out. Your calendar had Dec wk 3-4."},
+    {crop:"Leeks",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"6 in (15 cm)",dtm:"120 to 150",notes:"Set out about 4 weeks before last frost. Your calendar had Mar wk 4 to Apr wk 2."},
+    {crop:"Lettuce",task:"Sow indoors (first crop)",cat:"green",anchor:"lf",weeks:-8,window:1,repeat:null,spacing:"8 in (20 cm)",dtm:"45 to 55",notes:"4 to 5 weeks before setting out. Your calendar had Feb wk 2."},
+    {crop:"Lettuce",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-4,window:8,repeat:3,spacing:"8 in (20 cm)",dtm:"45 to 55",notes:"From 2 to 4 weeks before last frost until it gets hot. Your calendar had Mar wk 1 to May wk 1."},
+    {crop:"Lettuce",task:"Transplant outdoors (first crop)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"8 in (20 cm)",dtm:"45 to 55",notes:"3 to 4 weeks before last frost. Your calendar had Mar wk 4."},
+    {crop:"Lettuce",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-10,window:4,repeat:2,spacing:"8 in (20 cm)",dtm:"45 to 55",notes:"Last sowing about 6 weeks before first frost. Your calendar had Aug wk 1 to Sep wk 1."},
+    {crop:"Radishes",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-5,window:9,repeat:2,spacing:"2 in (5 cm)",dtm:"25 to 30",notes:"4 to 6 weeks before last frost. Your calendar had Mar wk 1 to May wk 4."},
+    {crop:"Radishes",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-8,window:5,repeat:2,spacing:"2 in (5 cm)",dtm:"25 to 30",notes:"25 to 30 days to harvest. Your calendar had Aug wk 3 to Sep wk 4."},
+    {crop:"Turnips",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-4,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"40 to 55",notes:"2 to 4 weeks before last frost. Your calendar had Mar wk 1 to Apr wk 2."},
+    {crop:"Turnips",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-10,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"40 to 55",notes:"8 to 10 weeks before first frost. Your calendar had Aug wk 3 to Sep wk 2."},
+    {crop:"Bok Choy",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-4,window:4,repeat:2,spacing:"6 in (15 cm)",dtm:"30 to 45",notes:"2 to 4 weeks before last frost; bolts in heat"},
+    {crop:"Bok Choy",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-8,window:4,repeat:2,spacing:"6 in (15 cm)",dtm:"30 to 45",notes:"6 to 8 weeks before first frost. Same timing works for mizuna, tatsoi and mustard."},
+    {crop:"Spinach",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-10,window:2,repeat:null,spacing:"4 in (10 cm)",dtm:"40 to 45",notes:"4 to 6 weeks before setting out. Your calendar had Feb wk 1."},
+    {crop:"Spinach",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-6,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"40 to 45",notes:""},
+    {crop:"Spinach",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-9,window:4,repeat:null,spacing:"4 in (10 cm)",dtm:"40 to 45",notes:"6 to 8 weeks before first frost; seed struggles in hot soil. Your calendar had Aug wk 1 to Sep wk 2."},
+    {crop:"Snap Peas",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-6,window:3,repeat:null,spacing:"2 in (5 cm)",dtm:"55 to 65",notes:"Trellis at sowing"},
+    {crop:"Snap Peas",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-12,window:2,repeat:null,spacing:"2 in (5 cm)",dtm:"55 to 65",notes:"60 to 70 days plus 2 weeks for slower fall growth. Your calendar had Aug wk 2."},
+    {crop:"Arugula",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-6,window:8,repeat:2,spacing:"4 in (10 cm)",dtm:"30 to 40",notes:"As soon as soil can be worked. Your calendar had Mar wk 2 to May wk 1."},
+    {crop:"Arugula",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-8,window:5,repeat:2,spacing:"4 in (10 cm)",dtm:"30 to 40",notes:"Last sowing about 4 weeks before first frost. Your calendar had Aug wk 3 to Sep wk 3."},
+    {crop:"Parsley",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-10,window:2,repeat:null,spacing:"9 in (23 cm)",dtm:"70 to 80",notes:"8 to 12 weeks before last frost; slow to germinate. Your calendar had Feb wk 2-3."},
+    {crop:"Parsley",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-2,window:2,repeat:2,spacing:"9 in (23 cm)",dtm:"70 to 80",notes:"2 to 3 weeks before last frost. Your calendar had Mar wk 4."},
+    {crop:"Basil",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-5,window:2,repeat:2,spacing:"12 in (30 cm)",dtm:"60 to 70",notes:"About 5 weeks before last frost. Your calendar had Apr wk 1."},
+    {crop:"Basil",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:2,spacing:"12 in (30 cm)",dtm:"60 to 70",notes:"1 to 2 weeks after last frost. Your calendar had May wk 2-3."},
+    {crop:"Basil",task:"Final harvest, make pesto",cat:"harvest",anchor:"ff",weeks:-2,window:2,repeat:2,spacing:"12 in (30 cm)",dtm:"60 to 70",notes:"Before the first cold night. Your calendar had Sep wk 4 to Oct wk 1."},
+    {crop:"Cilantro",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-2,window:8,repeat:3,spacing:"4 in (10 cm)",dtm:"45 to 55",notes:"1 to 2 weeks before last frost. Your calendar had Mar wk 3 to Jun wk 1."},
+    {crop:"Cilantro",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-8,window:5,repeat:3,spacing:"4 in (10 cm)",dtm:"45 to 55",notes:"Thrives as weather cools. Your calendar had Aug wk 4 to Sep wk 4."},
+    {crop:"Dill",task:"Direct sow",cat:"blue",anchor:"lf",weeks:-2,window:14,repeat:3,spacing:"8 in (20 cm)",dtm:"40 to 60",notes:"1 to 2 weeks before last frost. Your calendar had Apr wk 1 to Jul wk 2."},
+    {crop:"Fennel",task:"Sow indoors (spring)",cat:"green",anchor:"lf",weeks:-5,window:2,repeat:2,spacing:"12 in (30 cm)",dtm:"65 to 90",notes:"4 to 6 weeks before last frost; use cells so the taproot is not disturbed"},
+    {crop:"Fennel",task:"Transplant outdoors (spring)",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:2,spacing:"12 in (30 cm)",dtm:"65 to 90",notes:"After last frost; bolts if it matures in summer heat"},
+    {crop:"Fennel",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-10,window:3,repeat:3,spacing:"12 in (30 cm)",dtm:"65 to 90",notes:"Midsummer sowing for fall; the more reliable crop for bulbs"},
+    {crop:"Celery",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-14,window:2,repeat:2,spacing:"10 in (25 cm)",dtm:"100 to 120",notes:"10 to 12 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Celery",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-3,window:2,repeat:3,spacing:"10 in (25 cm)",dtm:"100 to 120",notes:"2 to 4 weeks before last frost (Purdue); tolerates cold. Your calendar had Mar wk 4."},
+    {crop:"Ginger",task:"Pre-sprout rhizomes indoors",cat:"green",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"8 in (20 cm)",dtm:"about 6 months after planting",notes:"Warm and moist, about 6 weeks before planting out"},
+    {crop:"Ginger",task:"Plant out",cat:"yellow",anchor:"lf",weeks:2,window:3,repeat:null,spacing:"8 in (20 cm)",dtm:"about 6 months after planting",notes:"Nights above 50°F, soil 55°F or warmer"},
+    {crop:"Ginger",task:"Harvest before frost",cat:"harvest",anchor:"ff",weeks:-2,window:2,repeat:null,spacing:"8 in (20 cm)",dtm:"about 6 months after planting",notes:"Let it grow as long as possible, dig before frost"},
+    {crop:"Turmeric",task:"Pre-sprout rhizomes indoors",cat:"green",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"about 7 months after planting",notes:"Warm and moist, about 6 weeks before planting out"},
+    {crop:"Turmeric",task:"Plant out",cat:"yellow",anchor:"lf",weeks:2,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"about 7 months after planting",notes:"Nights above 50°F, soil 55°F or warmer"},
+    {crop:"Turmeric",task:"Harvest before frost",cat:"harvest",anchor:"ff",weeks:-2,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"about 7 months after planting",notes:"Takes a little longer than ginger; dig before frost"},
+    {crop:"Lemongrass",task:"Sow indoors or root stalks",cat:"green",anchor:"lf",weeks:-8,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"75 to 100",notes:"Grocery stalks root in water in 2 to 3 weeks"},
+    {crop:"Lemongrass",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:2,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"75 to 100",notes:"Tender; wait for warm nights"},
+    {crop:"Lemongrass",task:"Harvest, or pot up to overwinter",cat:"harvest",anchor:"ff",weeks:-2,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"75 to 100",notes:"Does not survive frost outdoors"},
+    {crop:"Tulsi Basil",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-6,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 80",notes:"Heat mat; your To-Do doc starts it with the peppers"},
+    {crop:"Tulsi Basil",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:2,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 80",notes:"More cold sensitive than sweet basil"},
+    {crop:"Marigolds",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-6,window:2,repeat:null,spacing:"10 in (25 cm)",dtm:"50 to 60 to bloom",notes:"6 to 8 weeks before last frost, or direct sow after frost"},
+    {crop:"Marigolds",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"10 in (25 cm)",dtm:"50 to 60 to bloom",notes:"After last frost"},
+    {crop:"Nasturtium",task:"Direct sow",cat:"blue",anchor:"lf",weeks:0,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"35 to 55 to bloom",notes:"Sow once soil warms; does not like being transplanted"},
+    {crop:"Calendula",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-8,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"45 to 60 to bloom",notes:"6 to 8 weeks before setting out"},
+    {crop:"Calendula",task:"Direct sow (spring)",cat:"blue",anchor:"lf",weeks:-5,window:3,repeat:null,spacing:"12 in (30 cm)",dtm:"45 to 60 to bloom",notes:"As soon as soil can be worked"},
+    {crop:"Calendula",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-3,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"45 to 60 to bloom",notes:"Cold tolerant, can go out several weeks before last frost"},
+    {crop:"Chamomile",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-7,window:2,repeat:null,spacing:"8 in (20 cm)",dtm:"60 to 70 to bloom",notes:"Surface sow, seed needs light"},
+    {crop:"Chamomile",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:-2,window:2,repeat:null,spacing:"8 in (20 cm)",dtm:"60 to 70 to bloom",notes:"Tolerates light frost"},
+    {crop:"Chamomile",task:"Direct sow (fall)",cat:"blue",anchor:"ff",weeks:-6,window:3,repeat:null,spacing:"8 in (20 cm)",dtm:"60 to 70 to bloom",notes:"Overwinters for early blooms; also self sows"},
+    {crop:"Zinnias",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-4,window:1,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"About 4 weeks before setting out; do not start too early"},
+    {crop:"Zinnias",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"About 1 week after last frost"},
+    {crop:"Zinnias",task:"Direct sow",cat:"blue",anchor:"lf",weeks:1,window:8,repeat:3,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"Sow a few rounds for blooms until frost"},
+    {crop:"Strawberries",task:"Remove winter mulch",cat:"soil",anchor:"lf",weeks:-4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Pull it back as growth starts; keep it handy for frost nights"},
+    {crop:"Strawberries",task:"Plant bare-root crowns",cat:"blue",anchor:"lf",weeks:-4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Dormant crowns go in early spring; crown at soil level"},
+    {crop:"Strawberries",task:"Pinch off first-year flowers (June-bearers)",cat:"maint",anchor:"lf",weeks:0,window:6,repeat:1,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Builds strong plants for next year"},
+    {crop:"Strawberries",task:"Harvest (June-bearers)",cat:"harvest",anchor:"lf",weeks:5,window:5,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Pick ripe berries every 1 to 2 days"},
+    {crop:"Strawberries",task:"Renovate bed after harvest",cat:"maint",anchor:"lf",weeks:10,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Mow leaves, thin plants, narrow rows, then feed"},
+    {crop:"Strawberries",task:"Mulch with straw for winter",cat:"soil",anchor:"ff",weeks:4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"After several frosts, once plants are dormant"},
+    {crop:"Borage",task:"Direct sow",cat:"blue",anchor:"lf",weeks:-2,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60 to bloom",notes:"Does not like being transplanted; self sows"},
+    {crop:"Sunflowers",task:"Direct sow",cat:"blue",anchor:"lf",weeks:1,window:10,repeat:3,spacing:"12 in (30 cm)",dtm:"70 to 90",notes:"After last frost. Your calendar had May wk 2 to Jul wk 2."},
+    {crop:"Cabbage",task:"Sow indoors (spring) (Brussels sprouts timing)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"90 to 110",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
+    {crop:"Cabbage",task:"Transplant outdoors (spring) (Brussels sprouts timing)",cat:"yellow",anchor:"lf",weeks:-4,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"90 to 110",notes:"About 4 weeks before last frost. Your calendar had Mar wk 1-2."},
+    {crop:"Cabbage",task:"Sow indoors (fall) (Brussels sprouts timing)",cat:"green",anchor:"ff",weeks:-18,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"90 to 110",notes:"Longest season brassica, start a week earlier. Your calendar had Jul wk 2-3."},
+    {crop:"Cabbage",task:"Transplant outdoors (fall) (Brussels sprouts timing)",cat:"yellow",anchor:"ff",weeks:-13,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"90 to 110",notes:"Needs the most time to size up. Your calendar had Aug wk 1-2."},
+    {crop:"Onions",task:"Plant bulbs (shallot timing)",cat:"blue",anchor:"ff",weeks:-2,window:4,repeat:null,spacing:"6 in (15 cm)",dtm:"about 240 (overwinters)",notes:"Same timing as garlic. Your calendar had Oct wk 1-2."},
+    {crop:"Carrots",task:"Direct sow (parsnip timing)",cat:"blue",anchor:"lf",weeks:-3,window:3,repeat:null,spacing:"4 in (10 cm)",dtm:"110 to 130",notes:"2 to 3 weeks before last frost. Your calendar had Apr wk 1-3."},
+  ];
+
+  // General, non-crop-specific garden tasks from the "Garden tasks"
+  // sheet tab. category is the sheet's own category text; each one
+  // maps onto one of the same 6 swatch colors via GARDEN_CAT_COLOR.
+  var GARDEN_TASK_RULES = [
+    {task:"Review last season and your notes",category:"Planning",anchor:"fixed",weeks:-4,window:8,repeat:null,notes:"What worked, what didn't, what to grow more of"},
+    {task:"Write your planting plan and calendar",category:"Planning",anchor:"fixed",weeks:-2,window:10,repeat:null,notes:"Include crop rotation: where each crop family goes this year"},
+    {task:"Order seeds, seed potatoes and supplies",category:"Planning",anchor:"fixed",weeks:-2,window:8,repeat:null,notes:"Order early for the best selection"},
+    {task:"Source compost, mulch and potting mix",category:"Planning",anchor:"fixed",weeks:-2,window:10,repeat:null,notes:""},
+    {task:"Build beds and garden structures",category:"Planning",anchor:"fixed",weeks:-2,window:10,repeat:null,notes:"Finish before spring planting starts"},
+    {task:"Add compost to beds",category:"Soil and cover crops",anchor:"lf",weeks:-15,window:17,repeat:null,notes:"Winter through spring, before planting"},
+    {task:"Order fruit trees, berry bushes and strawberry crowns",category:"Planning",anchor:"fixed",weeks:0,window:6,repeat:null,notes:"Bare-root plants ship in early spring"},
+    {task:"Clean seed trays, set up lights and heat mats",category:"Seed starting",anchor:"lf",weeks:-14,window:1,repeat:null,notes:"Ready before the first seeds go in"},
+    {task:"Prune fruit trees while dormant",category:"Orchard and perennials",anchor:"lf",weeks:-10,window:6,repeat:null,notes:"Before buds break"},
+    {task:"Start this year's garden journal",category:"Planning",anchor:"lf",weeks:-6,window:1,repeat:null,notes:"Track plantings, weather and what you see"},
+    {task:"Graft fruit trees while dormant",category:"Orchard and perennials",anchor:"lf",weeks:-6,window:2,repeat:null,notes:""},
+    {task:"Plant bare-root trees and berry bushes",category:"Orchard and perennials",anchor:"lf",weeks:-6,window:3,repeat:null,notes:"Water deeply and mulch right away"},
+    {task:"Cut down overwintered cover crops",category:"Soil and cover crops",anchor:"lf",weeks:-6,window:6,repeat:null,notes:"Chop and drop, or turn in, before planting"},
+    {task:"Sow spring cover crop in beds saved for warm crops",category:"Soil and cover crops",anchor:"lf",weeks:-6,window:3,repeat:null,notes:"Oats or clover"},
+    {task:"Trellis peas at sowing",category:"Support and training",anchor:"lf",weeks:-6,window:2,repeat:null,notes:""},
+    {task:"Weekly rhythm: a 15-minute walk, one work session, one harvest session",category:"Weekly rhythm",anchor:"lf",weeks:-6,window:39,repeat:1,notes:"The habit that keeps the garden on track"},
+    {task:"Feed garlic",category:"Fertilizing",anchor:"lf",weeks:-6,window:14,repeat:4,notes:"Compost tea, fish emulsion or diluted urine; last feed early June"},
+    {task:"Weed, feed and mulch fruit trees and berries",category:"Orchard and perennials",anchor:"lf",weeks:-5,window:3,repeat:null,notes:""},
+    {task:"Harden off spring brassica starts",category:"Seed starting",anchor:"lf",weeks:-5,window:2,repeat:null,notes:"7 to 10 days outside before transplanting"},
+    {task:"Cover brassicas or spray BT for cabbage worms",category:"Pests and disease",anchor:"lf",weeks:-4,window:12,repeat:null,notes:""},
+    {task:"Hill potatoes as they grow",category:"Support and training",anchor:"lf",weeks:-2,window:6,repeat:2,notes:""},
+    {task:"Weed, then mulch 2 to 3 in (5 to 8 cm)",category:"Weeding and mulching",anchor:"lf",weeks:-2,window:26,repeat:2,notes:"Weed before mulching, not after"},
+    {task:"Mulch peas once 8 to 10 in (20 to 25 cm) tall",category:"Weeding and mulching",anchor:"lf",weeks:-2,window:2,repeat:null,notes:""},
+    {task:"Feed spring brassicas",category:"Fertilizing",anchor:"lf",weeks:-1,window:2,repeat:null,notes:""},
+    {task:"Watch for late spring frost, keep row cover ready",category:"Frost and season extension",anchor:"lf",weeks:-1,window:3,repeat:null,notes:"Especially at elevation"},
+    {task:"Harden off warm season starts",category:"Seed starting",anchor:"lf",weeks:0,window:2,repeat:null,notes:"7 to 10 days outside before transplanting"},
+    {task:"Set up trellises for pole beans and cucumbers",category:"Support and training",anchor:"lf",weeks:0,window:2,repeat:null,notes:"Before planting"},
+    {task:"Weekly pest and disease walk",category:"Pests and disease",anchor:"lf",weeks:0,window:25,repeat:1,notes:""},
+    {task:"Trellis, tie and prune tomatoes",category:"Support and training",anchor:"lf",weeks:2,window:17,repeat:1,notes:"Weekly"},
+    {task:"Set up drip irrigation or soaker hoses",category:"Watering",anchor:"lf",weeks:3,window:3,repeat:null,notes:"Before summer heat"},
+    {task:"Brew fermented plant fertilizer",category:"Fertilizing",anchor:"lf",weeks:3,window:2,repeat:null,notes:"Nettle or comfrey"},
+    {task:"Start or turn the compost pile",category:"Soil and cover crops",anchor:"lf",weeks:3,window:22,repeat:4,notes:""},
+    {task:"Watch fruit trees for pests and disease",category:"Orchard and perennials",anchor:"lf",weeks:3,window:4,repeat:null,notes:""},
+    {task:"Water deeply, about 1 in (2.5 cm) a week",category:"Watering",anchor:"lf",weeks:5,window:20,repeat:1,notes:"When it doesn't rain; mornings are best"},
+    {task:"Sow summer cover crop in any empty bed",category:"Soil and cover crops",anchor:"lf",weeks:5,window:11,repeat:null,notes:"Buckwheat or cowpeas; never leave soil bare"},
+    {task:"Liquid feed fruiting crops",category:"Fertilizing",anchor:"lf",weeks:7,window:17,repeat:2,notes:"Tomatoes, peppers, squash, cucumbers; every 2 weeks to a month"},
+    {task:"Check squash stems for vine borer eggs",category:"Pests and disease",anchor:"lf",weeks:7,window:9,repeat:1,notes:""},
+    {task:"Harvest every 2 to 3 days",category:"Harvest and preserving",anchor:"lf",weeks:7,window:17,repeat:null,notes:""},
+    {task:"Plan your fall garden",category:"Planning",anchor:"lf",weeks:8,window:3,repeat:null,notes:"Fall seeds start in late June and July"},
+    {task:"Preserve the surplus",category:"Harvest and preserving",anchor:"ff",weeks:-17,window:13,repeat:null,notes:"Pickle, ferment, freeze, can"},
+    {task:"Harden off fall brassica starts",category:"Seed starting",anchor:"ff",weeks:-13,window:1,repeat:null,notes:"7 to 10 days outside before transplanting"},
+    {task:"Clear finished crops, then replant or cover crop right away",category:"Soil and cover crops",anchor:"ff",weeks:-12,window:13,repeat:null,notes:"Don't compost diseased plants"},
+    {task:"Feed fruit trees",category:"Orchard and perennials",anchor:"ff",weeks:-12,window:1,repeat:null,notes:""},
+    {task:"Net fall brassicas, check for cabbage moth eggs",category:"Pests and disease",anchor:"ff",weeks:-12,window:9,repeat:null,notes:""},
+    {task:"Save seed from your best plants",category:"Harvest and preserving",anchor:"ff",weeks:-12,window:9,repeat:null,notes:""},
+    {task:"Sow winter cover crop",category:"Soil and cover crops",anchor:"ff",weeks:-10,window:4,repeat:null,notes:"Rye, vetch, crimson clover or winter peas"},
+    {task:"Get storage ready for potatoes, onions and squash",category:"Harvest and preserving",anchor:"ff",weeks:-10,window:1,repeat:null,notes:"Cool, dry and rodent-proof"},
+    {task:"Order seed garlic and prep garlic beds",category:"Planning",anchor:"ff",weeks:-8,window:3,repeat:null,notes:""},
+    {task:"Sheet mulch new garden areas for next year",category:"Soil and cover crops",anchor:"ff",weeks:-8,window:9,repeat:null,notes:""},
+    {task:"Buy straw for winter mulch",category:"Planning",anchor:"ff",weeks:-6,window:1,repeat:null,notes:""},
+    {task:"Watch for first frost, set up row cover or low tunnels",category:"Frost and season extension",anchor:"ff",weeks:-5,window:6,repeat:null,notes:""},
+    {task:"Collect fall leaves for mulch and compost",category:"Soil and cover crops",anchor:"ff",weeks:0,window:5,repeat:null,notes:""},
+    {task:"Mulch garlic after planting",category:"Weeding and mulching",anchor:"ff",weeks:1,window:3,repeat:null,notes:""},
+    {task:"Mulch beds before winter",category:"Soil and cover crops",anchor:"ff",weeks:1,window:3,repeat:null,notes:""},
+    {task:"Write season notes while they're fresh",category:"Planning",anchor:"ff",weeks:1,window:2,repeat:null,notes:"These become next winter's plan"},
+    {task:"Drain hoses and put away irrigation",category:"Watering",anchor:"ff",weeks:3,window:3,repeat:null,notes:"Before hard freezes"},
+    {task:"Clean, sharpen and store tools",category:"Planning",anchor:"ff",weeks:3,window:2,repeat:null,notes:""},
+  ];
+
+  // Builds two independent month-by-month datasets from the rule
+  // engine above: cropMonthData (what to plant, filtered to whichever
+  // crops the client selected) and taskMonthData (every general garden
+  // task, never filtered by crop selection). Both are keyed by month
+  // index (0=Jan..11=Dec); cropMonthData's per-month object has the 6
+  // crop task-type keys, taskMonthData's has the 12 sheet category
+  // names as keys.
   function buildMonthData(lf, ff, selectedCrops){
-    var monthData = [];
-    for(var i=0;i<12;i++) monthData.push({green:[], yellow:[], blue:[], harvest:[], soil:[], maint:[]});
-
-    // Adds one entry to its month, skipping an exact duplicate (same
-    // crops+note) already present that month — this is what lets a
-    // succession series span several months as distinct cards while
-    // collapsing multiple hits inside one month into a single line.
-    function addRaw(date, cat, label, note){
-      var idx = ((date.getMonth() % 12) + 12) % 12;
-      var arr = monthData[idx][cat];
-      var exists = arr.some(function(e){ return e.crops === label && e.note === note; });
-      if(!exists) arr.push({crops: label, note: note, week: weekOfMonth(date)});
+    var fixedYear = lf.getFullYear();
+    var cropMonthData = [], taskMonthData = [];
+    for(var i=0;i<12;i++){
+      cropMonthData.push({green:[], yellow:[], blue:[], harvest:[], soil:[], maint:[]});
+      taskMonthData.push({});
     }
 
-    // Filters a group's crop list down to whichever ones the user
-    // actually selected — if none of them were picked, nothing is added.
-    function selectedOf(cropsArray){
-      return cropsArray.filter(function(c){ return selectedCrops[c]; });
-    }
-
-    function addByDate(date, cat, cropsArray, note){
-      var filtered = selectedOf(cropsArray);
-      if(!filtered.length) return;
-      addRaw(date, cat, filtered.join(", "), note);
-    }
-
-    // Repeats a sowing every `intervalWeeks` from startDate through
-    // endDate (inclusive), for crops that are planted in succession
-    // rather than just once.
-    function addSuccession(cropsArray, cat, startDate, endDate, intervalWeeks, note){
-      var filtered = selectedOf(cropsArray);
-      if(!filtered.length || endDate < startDate) return;
-      var label = filtered.join(", ");
-      var d = new Date(startDate.getTime());
-      var guard = 0;
-      while(d <= endDate && guard < 20){
-        addRaw(d, cat, label, note);
-        d = weeksAfter(d, intervalWeeks);
-        guard++;
+    function windowNote(rule, exp){
+      if(exp.markers.length > 1){
+        return "Succession window: " + formatDate(exp.start) + " to " + formatDate(exp.end) +
+          ", every " + rule.repeat + " wks.";
       }
+      if(exp.end > exp.start){
+        return "Open through " + formatDate(exp.end) + " if needed.";
+      }
+      return "";
     }
 
-    var cucurbits = ["Zucchini","Cucumbers","Watermelon","Cantaloupe"];
-    var beansCorn = ["Green Beans","Dry Beans","Corn"];
-    var quickGreens = ["Lettuce","Spinach","Arugula","Bok Choy"];
-    var rootCrops = ["Carrots","Beets","Radishes","Turnips","Fennel"];
-
-    // ---- Merge in the Western NC master schedule — the detailed,
-    // real-grower timing for whichever crops it covers. Rows with no
-    // crops attached (general bed/garden tasks) always render,
-    // regardless of what the user selected. ----
-    var shifts = wncShiftDays(lf, ff);
-    WNC_SCHEDULE.forEach(function(row){
-      var date = resolveWncDate(row, lf, ff, shifts);
-      if(row.crops.length){
-        addByDate(date, row.cat, row.crops, row.note || "");
-      } else {
-        addRaw(date, row.cat, "Garden", row.note || "");
-      }
-    });
-
-    // ---- Everything the WNC schedule doesn't cover: flowers, soul
-    // crops, and succession continuations that extend past WNC's
-    // first-planting dates. ----
-    var groups = [
-      { crops:["Winter Squash"], items:[
-        {cat:"blue", date:weeksBefore(ff,16), note:"Direct sow for a fall harvest (needs ~110 days)"}
-      ]},
-      { crops:["Ginger","Turmeric"], items:[
-        {cat:"blue", date:weeksAfter(lf,3), note:"Plant rhizomes once soil is warm (needs a long warm season, best in mild-winter climates)"}
-      ]},
-      { crops:quickGreens, items:[
-        {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"}
-      ]},
-      { crops:["Swiss Chard"], items:[
-        {cat:"blue", date:weeksBefore(lf,2), note:"Direct sow (2 wks before last frost)"}
-      ]},
-      { crops:rootCrops, items:[
-        {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"}
-      ]},
-      { crops:["Shelling Peas","Snap Peas"], items:[
-        {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"},
-        {cat:"blue", date:weeksBefore(ff,9), note:"Direct sow again for a fall crop (~9 wks before first frost)"}
-      ]},
-      { crops:["Parsley","Dill"], items:[
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost"}
-      ]},
-      { crops:["Nasturtium","Marigolds","Zinnias","Borage","Sunflowers"], items:[
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost. Easy and pollinator-friendly"}
-      ]},
-      { crops:["Calendula","Chamomile"], items:[
-        {cat:"blue", date:weeksBefore(lf,4), note:"Direct sow (cool-season annual, ~4 wks before last frost)"}
-      ]},
-      { crops:["Lemongrass"], items:[
-        {cat:"yellow", date:weeksAfter(lf,1), note:"Transplant outdoors after last frost (tender perennial, treat as annual in cold climates)"}
-      ]},
-      { crops:["Strawberries"], items:[
-        {cat:"blue", date:weeksBefore(lf,2), note:"Plant crowns (perennial, plant once, harvest for years)"}
-      ]}
-    ];
-
-    groups.forEach(function(g){
-      g.items.forEach(function(it){
-        addByDate(it.date, it.cat, g.crops, it.note);
+    CROP_RULES.forEach(function(rule){
+      if(!selectedCrops[rule.crop]) return;
+      var exp = expandRuleMarkers(rule, lf, ff, fixedYear);
+      var detail = [];
+      if(rule.notes) detail.push(rule.notes);
+      var win = windowNote(rule, exp);
+      if(win) detail.push(win);
+      if(rule.spacing) detail.push("Spacing: " + rule.spacing + ".");
+      if(rule.dtm) detail.push("Days to maturity: " + rule.dtm + ".");
+      var note = detail.join(" ");
+      exp.markers.forEach(function(markerDate){
+        var idx = ((markerDate.getMonth() % 12) + 12) % 12;
+        cropMonthData[idx][rule.cat].push({
+          crop: rule.crop,
+          task: rule.task,
+          note: note,
+          week: weekOfMonth(markerDate),
+          date: markerDate
+        });
       });
     });
 
-    // Transplanting the warm-season starts isn't a single-day event —
-    // the WNC schedule gives the main window (tomatoes/basil just
-    // after last frost, peppers/eggplant a few weeks later since they
-    // need warmer soil); add a later "still time" window for anyone
-    // running behind, capped so it's never suggested too late to fruit.
-    var lateCap = weeksBefore(ff,10);
-    addSuccession(["Tomatoes","Basil","Tulsi Basil"], "yellow", weeksAfter(lf,3),
-      weeksAfter(lf,8) < lateCap ? weeksAfter(lf,8) : lateCap, 3,
-      "Still time to transplant if you're running behind. They'll just mature a bit later");
-    addSuccession(["Peppers","Eggplant"], "yellow", weeksAfter(lf,5),
-      weeksAfter(lf,10) < lateCap ? weeksAfter(lf,10) : lateCap, 3,
-      "Still time to transplant if you're running behind. They'll just mature a bit later");
+    GARDEN_TASK_RULES.forEach(function(rule){
+      var exp = expandRuleMarkers(rule, lf, ff, fixedYear);
+      var detail = [];
+      if(rule.notes) detail.push(rule.notes);
+      var win = windowNote(rule, exp);
+      if(win) detail.push(win);
+      var note = detail.join(" ");
+      exp.markers.forEach(function(markerDate){
+        var idx = ((markerDate.getMonth() % 12) + 12) % 12;
+        if(!taskMonthData[idx][rule.category]) taskMonthData[idx][rule.category] = [];
+        taskMonthData[idx][rule.category].push({
+          task: rule.task,
+          note: note,
+          week: weekOfMonth(markerDate),
+          date: markerDate,
+          cat: GARDEN_CAT_COLOR[rule.category]
+        });
+      });
+    });
 
-    // ---- Succession sowings: same crop, planted every few weeks
-    // across the season so nothing planted in May stops there, and
-    // fast-growing crops keep going through summer.
-    addSuccession(beansCorn, "blue", weeksAfter(lf,0.5), weeksBefore(ff,9), 3,
-      "Direct sow (succession every 2–3 wks for continuous harvest)");
-    addSuccession(["Okra"], "blue", weeksAfter(lf,2), weeksBefore(ff,10), 4,
-      "Direct sow once soil is warm (succession optional)");
-    addSuccession(cucurbits, "blue", weeksAfter(lf,0.5), weeksBefore(ff,9), 3,
-      "Direct sow (succession every 2–3 wks for a steady harvest)");
-    addSuccession(["Basil","Tulsi Basil"], "blue", weeksAfter(lf,2), weeksBefore(ff,8), 4,
-      "Direct sow more (succession every 3–4 wks)");
-    addSuccession(quickGreens, "blue", weeksBefore(lf,5), weeksAfter(lf,3), 2,
-      "Direct sow (succession every 2 wks while weather is cool)");
-    addSuccession(quickGreens, "blue", weeksBefore(ff,8), weeksBefore(ff,4), 2,
-      "Direct sow again for a fall crop (succession every 2 wks)");
-    addSuccession(["Swiss Chard"], "blue", weeksBefore(lf,2), weeksBefore(ff,8), 5,
-      "Direct sow (heat-tolerant, succession through summer)");
-    addSuccession(rootCrops, "blue", weeksBefore(lf,5), weeksAfter(lf,3), 2,
-      "Direct sow (succession every 2–3 wks)");
-    addSuccession(rootCrops, "blue", weeksBefore(ff,10), weeksBefore(ff,6), 2,
-      "Direct sow again for a fall crop (succession every 2 wks)");
-    addSuccession(["Cilantro"], "blue", weeksAfter(lf,2), weeksBefore(ff,8), 3,
-      "Direct sow more (succession every 3 wks, bolts quickly in heat)");
-
-    // A second potato planting for a fall crop, only if there's enough
-    // season left for it to mature (~10 wks) after it goes in.
-    var potato2 = weeksAfter(lf,10);
-    if(potato2 <= weeksBefore(ff,10)){
-      addByDate(potato2, "blue", ["Potatoes"], "Second planting for a fall crop (mild-winter climates)");
-    }
-
-    return monthData;
+    return { crop: cropMonthData, tasks: taskMonthData };
   }
 
   function formatDate(d){
@@ -1622,14 +1754,16 @@
     sumSeasonSentence.textContent = "Your growing season runs about " + seasonDays + " days, from " +
       formatDate(lf) + " to " + formatDate(ff) + ".";
 
-    var monthData = buildMonthData(lf, ff, selectedCrops);
+    var built = buildMonthData(lf, ff, selectedCrops);
     var todayMonth = new Date().getMonth();
 
-    state.monthData = monthData;
+    state.cropMonthData = built.crop;
+    state.taskMonthData = built.tasks;
     state.lf = lf;
     state.ff = ff;
     state.todayMonth = todayMonth;
-    if(!state.activeFilter) state.activeFilter = ALL_CATS;
+    if(!state.activeView) state.activeView = "crop";
+    if(!state.viewMode) state.viewMode = "list";
 
     // Seasonal rhythm box
     var phase = getCurrentPhase(todayMonth);
@@ -1640,34 +1774,109 @@
     renderCalendarViews();
   }
 
-  function entryLine(entry){
-    var weekPart = entry.week ? "Week " + entry.week + ": " : "";
+  function cropEntryLine(entry){
+    var head = entry.crop + ": " + entry.task;
     var notePart = entry.note ? ". " + escapeHtml(entry.note) : "";
-    return "<strong>" + weekPart + escapeHtml(entry.crops) + "</strong>" + notePart;
+    return "<strong>" + escapeHtml(entry.weekLabel) + ": " + escapeHtml(head) + "</strong>" + notePart;
+  }
+
+  function taskEntryLine(entry){
+    var notePart = entry.note ? ". " + escapeHtml(entry.note) : "";
+    return "<strong>" + escapeHtml(entry.weekLabel) + ": " + escapeHtml(entry.task) + "</strong>" + notePart;
+  }
+
+  // A rule that repeats weekly or every few weeks (succession sowings,
+  // ongoing weekly reminders like "walk the garden") can land several
+  // times in the same month. Showing each near-identical occurrence as
+  // its own bullet in List View and the PDF is just noise, so those two
+  // merge same-rule repeats within a month into one bullet with a week
+  // range; the Calendar day-grid still shows every individual date,
+  // since that is exactly what a wall calendar is for.
+  function formatWeekLabel(weeks){
+    weeks.sort(function(a,b){ return a - b; });
+    var lo = weeks[0], hi = weeks[weeks.length - 1];
+    return lo === hi ? ("Week " + lo) : ("Weeks " + lo + " to " + hi);
+  }
+
+  function mergeMonthEntries(rawMonthSource, cats, keyFn){
+    var merged = [];
+    for(var i=0;i<12;i++){
+      var out = {};
+      cats.forEach(function(cat){
+        var seen = {}, order = [];
+        (rawMonthSource[i][cat] || []).forEach(function(e){
+          var k = keyFn(e);
+          if(!seen[k]){ seen[k] = { base: e, weeks: [] }; order.push(k); }
+          seen[k].weeks.push(e.week);
+        });
+        out[cat] = order.map(function(k){
+          var g = seen[k];
+          var copy = {};
+          for(var prop in g.base) copy[prop] = g.base[prop];
+          copy.weekLabel = formatWeekLabel(g.weeks);
+          return copy;
+        });
+      });
+      merged.push(out);
+    }
+    return merged;
+  }
+
+  // Short chip label for the day-grid calendar view (full detail is
+  // always available in List View and via this element's title).
+  function cropChipLabel(entry){ return entry.crop; }
+  function taskChipLabel(entry){
+    var words = entry.task.split(" ");
+    return words.slice(0, 4).join(" ") + (words.length > 4 ? "…" : "");
+  }
+  function cropChipTitle(entry){
+    return entry.crop + ": " + entry.task + (entry.note ? ". " + entry.note : "");
+  }
+  function taskChipTitle(entry){
+    return entry.task + (entry.note ? ". " + entry.note : "");
+  }
+
+  // Which category set, data source, and render helpers are active
+  // right now, based on the Crop Calendar / Garden Tasks toggle.
+  function activeViewConfig(){
+    var isTasks = state.activeView === "tasks";
+    return {
+      isTasks: isTasks,
+      monthSource: isTasks ? state.taskMonthData : state.cropMonthData,
+      cats: isTasks ? GARDEN_CATEGORIES : ALL_CATS,
+      labelOf: isTasks ? function(c){ return c; } : function(c){ return CAT_LABEL[c]; },
+      colorOf: isTasks ? function(c){ return GARDEN_CAT_COLOR[c]; } : function(c){ return c; },
+      lineOf: isTasks ? taskEntryLine : cropEntryLine,
+      plainLineOf: isTasks ? taskChipTitle : cropChipTitle,
+      chipLabelOf: isTasks ? taskChipLabel : cropChipLabel,
+      chipTitleOf: isTasks ? taskChipTitle : cropChipTitle,
+      keyFn: isTasks ? function(e){ return e.task + "|" + e.note; } : function(e){ return e.crop + "|" + e.task + "|" + e.note; }
+    };
   }
 
   function renderCalendarViews(){
-    var monthData = state.monthData;
+    var cfg = activeViewConfig();
     var todayMonth = state.todayMonth;
-    var activeCats = state.activeFilter || ALL_CATS;
 
-    legendEl.innerHTML = activeCats.map(function(cat){
-      return '<div class="legend-item"><span class="swatch ' + cat + '"></span> ' + CAT_LABEL[cat] + '</div>';
+    legendEl.innerHTML = cfg.cats.map(function(cat){
+      return '<div class="legend-item"><span class="swatch ' + cfg.colorOf(cat) + '"></span> ' + escapeHtml(cfg.labelOf(cat)) + '</div>';
     }).join("");
 
     // Highlight box
-    hlTitle.textContent = "What to do this month: " + MONTHS[todayMonth];
-    var cur = monthData[todayMonth];
-    var curHasAny = activeCats.some(function(cat){ return cur[cat].length; });
+    var merged = mergeMonthEntries(cfg.monthSource, cfg.cats, cfg.keyFn);
+    hlTitle.textContent = (cfg.isTasks ? "Garden tasks this month: " : "What to plant this month: ") + MONTHS[todayMonth];
+    var cur = merged[todayMonth];
+    var curHasAny = cfg.cats.some(function(cat){ return (cur[cat] || []).length; });
     if(!curHasAny){
       hlBody.innerHTML = '<p class="hl-empty">Nothing scheduled this month in this view. A good time for weeding, watering, and harvesting.</p>';
     } else {
       var html = '<div class="hl-cats">';
-      activeCats.forEach(function(cat){
-        if(cur[cat].length){
-          html += '<div class="hl-cat"><div class="hl-cat-title">' + CAT_LABEL[cat] + '</div><ul>';
-          cur[cat].forEach(function(entry){
-            html += "<li>" + entryLine(entry) + "</li>";
+      cfg.cats.forEach(function(cat){
+        var entries = cur[cat] || [];
+        if(entries.length){
+          html += '<div class="hl-cat"><div class="hl-cat-title">' + escapeHtml(cfg.labelOf(cat)) + '</div><ul>';
+          entries.forEach(function(entry){
+            html += "<li>" + cfg.lineOf(entry) + "</li>";
           });
           html += "</ul></div>";
         }
@@ -1676,20 +1885,25 @@
       hlBody.innerHTML = html;
     }
 
-    // Full grid
+    viewModeBtn.textContent = state.viewMode === "list" ? "Switch to Calendar View" : "Switch to List View";
+    calendarGrid.innerHTML = state.viewMode === "list" ? buildListGridHtml(cfg, merged, todayMonth) : buildDayGridHtml(cfg, todayMonth);
+  }
+
+  function buildListGridHtml(cfg, mergedMonthSource, todayMonth){
     var gridHtml = "";
     for(var i=0;i<12;i++){
-      var d = monthData[i];
+      var d = mergedMonthSource[i];
       var isCurrent = (i === todayMonth);
       gridHtml += '<div class="month-card' + (isCurrent ? " is-current" : "") + '">';
       gridHtml += "<h3>" + MONTHS[i] + (isCurrent ? '<span class="now-badge">Now</span>' : "") + "</h3>";
       var monthHasAny = false;
-      activeCats.forEach(function(cat){
-        if(d[cat].length){
+      cfg.cats.forEach(function(cat){
+        var entries = d[cat] || [];
+        if(entries.length){
           monthHasAny = true;
-          gridHtml += '<div class="cat cat-' + cat + '"><div class="cat-label">' + CAT_LABEL[cat] + '</div><ul>';
-          d[cat].forEach(function(entry){
-            gridHtml += "<li>" + entryLine(entry) + "</li>";
+          gridHtml += '<div class="cat cat-' + cfg.colorOf(cat) + '"><div class="cat-label">' + escapeHtml(cfg.labelOf(cat)) + '</div><ul>';
+          entries.forEach(function(entry){
+            gridHtml += "<li>" + cfg.lineOf(entry) + "</li>";
           });
           gridHtml += "</ul></div>";
         }
@@ -1699,8 +1913,62 @@
       }
       gridHtml += "</div>";
     }
-    calendarGrid.innerHTML = gridHtml;
+    return gridHtml;
   }
+
+  var DOW_LABELS = ["S","M","T","W","T","F","S"];
+
+  // A real wall-calendar layout: day cells aligned to actual weekdays,
+  // with a small color-coded chip on each day something is due. Built
+  // for printing — exact dates, not just "sometime this month."
+  function buildDayGridHtml(cfg, todayMonth){
+    var lf = state.lf, ff = state.ff;
+    var gridHtml = "";
+    for(var i=0;i<12;i++){
+      var d = cfg.monthSource[i];
+      var isCurrent = (i === todayMonth);
+
+      // Flatten this month's entries into day buckets, keyed by day-of-month.
+      var dayBuckets = {};
+      var yearForMonth = null;
+      cfg.cats.forEach(function(cat){
+        (d[cat] || []).forEach(function(entry){
+          var day = entry.date.getDate();
+          if(yearForMonth === null) yearForMonth = entry.date.getFullYear();
+          if(!dayBuckets[day]) dayBuckets[day] = [];
+          dayBuckets[day].push({ entry: entry, cat: cfg.colorOf(cat) });
+        });
+      });
+      if(yearForMonth === null){
+        yearForMonth = (i <= 5 || i === 11) ? lf.getFullYear() : ff.getFullYear();
+      }
+
+      var firstWeekday = new Date(yearForMonth, i, 1).getDay();
+      var daysInMonth = new Date(yearForMonth, i + 1, 0).getDate();
+
+      gridHtml += '<div class="cal-grid-month' + (isCurrent ? " is-current" : "") + '">';
+      gridHtml += "<h3>" + MONTHS[i] + (isCurrent ? '<span class="now-badge">Now</span>' : "") + "</h3>";
+      gridHtml += '<div class="cal-grid-dow">' + DOW_LABELS.map(function(l){ return "<div>" + l + "</div>"; }).join("") + "</div>";
+      gridHtml += '<div class="cal-grid-days">';
+      for(var k=0; k<firstWeekday; k++) gridHtml += '<div class="cal-grid-cell empty"></div>';
+      for(var day=1; day<=daysInMonth; day++){
+        gridHtml += '<div class="cal-grid-cell"><div class="cal-day-num">' + day + '</div>';
+        var entries = dayBuckets[day] || [];
+        var shown = entries.slice(0, 3);
+        shown.forEach(function(item){
+          gridHtml += '<div class="day-chip cat-' + item.cat + '" title="' +
+            escapeHtml(cfg.chipTitleOf(item.entry)) + '">' + escapeHtml(cfg.chipLabelOf(item.entry)) + '</div>';
+        });
+        if(entries.length > shown.length){
+          gridHtml += '<div class="day-chip-more">+' + (entries.length - shown.length) + ' more</div>';
+        }
+        gridHtml += '</div>';
+      }
+      gridHtml += '</div></div>';
+    }
+    return gridHtml;
+  }
+
 
   // ---------------------------------------------------------------
   // PDF generation — drawn directly with jsPDF rather than
@@ -1775,8 +2043,8 @@
     }
 
     var lf = state.lf, ff = state.ff;
-    var monthData = state.monthData;
-    var activeCats = state.activeFilter || ALL_CATS;
+    var cfg = activeViewConfig();
+    var mergedForPdf = mergeMonthEntries(cfg.monthSource, cfg.cats, cfg.keyFn);
 
     for(var m = 0; m < 12; m++){
       if(m > 0){ doc.addPage(); y = margin; }
@@ -1794,50 +2062,55 @@
       doc.text("Zone " + state.zone + "   |   Last Frost: " + formatDate(lf) + "   |   First Frost: " + formatDate(ff), margin, y);
       y += 16;
 
-      bodyText(MONTH_ONE_LINERS[m], 10.3, MUTED, { italic: true, spacingAfter: 6 });
+      bodyText((cfg.isTasks ? "Garden tasks. " : "") + MONTH_ONE_LINERS[m], 10.3, MUTED, { italic: true, spacingAfter: 6 });
 
-      // ---- Compact color-key, every page ----
+      // ---- Compact color-key, every page, wrapping to a new line
+      // when it would run past the page (Garden Tasks has 12 longer
+      // category names, versus the crop view's 6 short ones) ----
       var keyX = margin;
       doc.setFontSize(7.8);
-      activeCats.forEach(function(cat){
-        doc.setFillColor(CAT_COLOR[cat][0], CAT_COLOR[cat][1], CAT_COLOR[cat][2]);
+      cfg.cats.forEach(function(cat){
+        var rgb = CAT_COLOR[cfg.colorOf(cat)];
+        var label = cfg.labelOf(cat);
+        var itemWidth = 10 + doc.getTextWidth(label) + 14;
+        if(keyX + itemWidth - 14 > pageWidth - margin){
+          keyX = margin;
+          y += 12;
+        }
+        doc.setFillColor(rgb[0], rgb[1], rgb[2]);
         doc.rect(keyX, y - 7, 7, 7, "F");
         doc.setFont("helvetica", "normal");
         setColor(MUTED);
-        doc.text(CAT_LABEL[cat], keyX + 10, y);
-        keyX += 10 + doc.getTextWidth(CAT_LABEL[cat]) + 14;
+        doc.text(label, keyX + 10, y);
+        keyX += itemWidth;
       });
       y += 14;
 
       ruleLine(0, 10);
 
-      // ---- Week-grouped tasks ----
-      var d = monthData[m];
+      // ---- Category-grouped tasks, each bullet's own week range inline ----
+      var d = mergedForPdf[m];
       var anyContent = false;
-      for(var wk = 1; wk <= 4; wk++){
-        var weekEntries = [];
-        activeCats.forEach(function(cat){
-          d[cat].forEach(function(entry){
-            if(entry.week === wk) weekEntries.push({ cat: cat, entry: entry });
-          });
-        });
-        if(!weekEntries.length) continue;
+      cfg.cats.forEach(function(cat){
+        var entries = d[cat] || [];
+        if(!entries.length) return;
         anyContent = true;
 
         ensureSpace(14);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.8);
         setColor(GREEN_DARK);
-        doc.text("Week " + wk, margin, y);
+        doc.text(cfg.labelOf(cat), margin, y);
         y += 13;
 
-        weekEntries.forEach(function(we){
-          var label = we.entry.crops + (we.entry.note ? ". " + we.entry.note : "");
+        entries.forEach(function(entry){
+          var label = entry.weekLabel + ": " + cfg.plainLineOf(entry);
           var lines = doc.splitTextToSize(label, contentWidth - 20);
           lines.forEach(function(line, li){
             ensureSpace(12);
             if(li === 0){
-              doc.setFillColor(CAT_COLOR[we.cat][0], CAT_COLOR[we.cat][1], CAT_COLOR[we.cat][2]);
+              var rgb = CAT_COLOR[cfg.colorOf(cat)];
+              doc.setFillColor(rgb[0], rgb[1], rgb[2]);
               doc.rect(margin + 4, y - 7, 7, 7, "F");
             }
             doc.setFont("helvetica", li === 0 ? "bold" : "normal");
@@ -1848,7 +2121,7 @@
           });
         });
         y += 4;
-      }
+      });
 
       if(!anyContent){
         bodyText("Nothing scheduled this month in this view.", 9.6, MUTED, { italic: true });
@@ -1876,10 +2149,14 @@
     btn.addEventListener("click", function(){
       taskToggle.querySelectorAll(".toggle-btn").forEach(function(b){ b.classList.remove("active"); });
       btn.classList.add("active");
-      var filter = btn.getAttribute("data-filter");
-      state.activeFilter = filter === "planning" ? PLANTING_CATS : filter === "other" ? OTHER_TASK_CATS : ALL_CATS;
-      if(state.monthData) renderCalendarViews();
+      state.activeView = btn.getAttribute("data-view");
+      if(state.cropMonthData) renderCalendarViews();
     });
+  });
+
+  viewModeBtn.addEventListener("click", function(){
+    state.viewMode = state.viewMode === "list" ? "calendar" : "list";
+    if(state.cropMonthData) renderCalendarViews();
   });
 
   printBtn.addEventListener("click", function(){ window.print(); });
@@ -1889,7 +2166,7 @@
       alert("The PDF library couldn't load (no internet connection?). Use \"Print Calendar\" and choose \"Save as PDF\" as the printer instead.");
       return;
     }
-    if(!state.monthData){ return; }
+    if(!state.cropMonthData){ return; }
     var doc = buildPdfDocument();
     doc.save("radical-gardening-calendar-" + (state.zip || "calendar") + ".pdf");
   });
@@ -1915,32 +2192,41 @@
   }
   function pad2(n){ return n < 10 ? "0" + n : "" + n; }
 
+  // Always exports both the crop calendar and the garden tasks, with
+  // real dates taken straight from the rule engine, regardless of
+  // which view is on screen: a one-time calendar import should cover
+  // everything, not just whichever toggle happened to be active.
   function buildIcsFile(){
-    var monthData = state.monthData;
-    var year = new Date().getFullYear();
     var now = new Date();
     var stamp = now.getUTCFullYear() + pad2(now.getUTCMonth()+1) + pad2(now.getUTCDate()) +
       "T" + pad2(now.getUTCHours()) + pad2(now.getUTCMinutes()) + pad2(now.getUTCSeconds()) + "Z";
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Radical Gardening//Planting Calendar//EN", "CALSCALE:GREGORIAN"];
     var uid = 0;
 
+    function addEvent(dateObj, summary, note){
+      uid++;
+      var dateStr = dateObj.getFullYear() + pad2(dateObj.getMonth()+1) + pad2(dateObj.getDate());
+      lines.push("BEGIN:VEVENT");
+      lines.push("UID:rg-" + dateStr + "-" + uid + "@radical-gardening");
+      lines.push("DTSTAMP:" + stamp);
+      lines.push(icsFoldLine("DTSTART;VALUE=DATE:" + dateStr));
+      lines.push(icsFoldLine("SUMMARY:" + icsEscape(summary)));
+      if(note){
+        lines.push(icsFoldLine("DESCRIPTION:" + icsEscape(note)));
+      }
+      lines.push("RRULE:FREQ=YEARLY");
+      lines.push("END:VEVENT");
+    }
+
     for(var m=0; m<12; m++){
       ALL_CATS.forEach(function(cat){
-        monthData[m][cat].forEach(function(entry){
-          uid++;
-          var day = Math.min(28, (entry.week - 1) * 7 + 1);
-          var dateStr = year + pad2(m+1) + pad2(day);
-          var summary = CAT_LABEL[cat] + ": " + entry.crops;
-          lines.push("BEGIN:VEVENT");
-          lines.push("UID:rg-" + year + "-" + m + "-" + uid + "@radical-gardening");
-          lines.push("DTSTAMP:" + stamp);
-          lines.push(icsFoldLine("DTSTART;VALUE=DATE:" + dateStr));
-          lines.push(icsFoldLine("SUMMARY:" + icsEscape(summary)));
-          if(entry.note){
-            lines.push(icsFoldLine("DESCRIPTION:" + icsEscape(entry.note)));
-          }
-          lines.push("RRULE:FREQ=YEARLY");
-          lines.push("END:VEVENT");
+        state.cropMonthData[m][cat].forEach(function(entry){
+          addEvent(entry.date, entry.crop + ": " + entry.task, entry.note);
+        });
+      });
+      GARDEN_CATEGORIES.forEach(function(cat){
+        (state.taskMonthData[m][cat] || []).forEach(function(entry){
+          addEvent(entry.date, entry.task, entry.note);
         });
       });
     }
@@ -1949,7 +2235,7 @@
   }
 
   icsBtn.addEventListener("click", function(){
-    if(!state.monthData) return;
+    if(!state.cropMonthData) return;
     var content = buildIcsFile();
     var blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -1968,7 +2254,7 @@
     state = { zip:"", zone:null, location:null };
     document.querySelectorAll('#cropLevelsContainer input[type=checkbox]').forEach(function(b){ b.checked = false; });
     cropError.textContent = "";
-    taskToggle.querySelectorAll(".toggle-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-filter") === "all"); });
+    taskToggle.querySelectorAll(".toggle-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-view") === "crop"); });
     showScreen(landingScreen);
   });
 
