@@ -554,39 +554,47 @@
     text-align:center;
     margin-bottom:3px;
   }
-  .cal-grid-days{
+  .cal-week{
+    border-top:1px solid var(--border);
+    padding-top:3px;
+    margin-top:3px;
+  }
+  .cal-week:first-of-type{border-top:none;margin-top:0;padding-top:0;}
+  .cal-week-daynums{
     display:grid;
     grid-template-columns:repeat(7,1fr);
     gap:2px;
   }
-  .cal-grid-cell{
-    min-height:58px;
-    border:1px solid var(--border);
-    border-radius:3px;
-    padding:2px 3px;
-    font-size:0.6rem;
-    overflow:hidden;
+  .cal-daynum-cell{
+    font-weight:700;
+    color:var(--muted);
+    font-size:0.62rem;
+    text-align:center;
+    padding:1px 0;
   }
-  .cal-grid-cell.empty{border:none;}
-  .cal-day-num{font-weight:700;color:var(--muted);font-size:0.62rem;margin-bottom:1px;}
-  .day-chip{
+  .cal-lane-row{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:2px;
+    margin-top:1px;
+  }
+  .bar-chip{
     border-radius:3px;
-    padding:1px 3px;
-    margin-bottom:1px;
-    line-height:1.25;
+    padding:1px 4px;
+    line-height:1.5;
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
     color:#fff;
     font-weight:600;
+    font-size:0.62rem;
   }
-  .day-chip.cat-green{background:var(--green);}
-  .day-chip.cat-yellow{background:var(--yellow-dark);}
-  .day-chip.cat-blue{background:var(--blue);}
-  .day-chip.cat-harvest{background:var(--harvest);}
-  .day-chip.cat-soil{background:var(--soil);}
-  .day-chip.cat-maint{background:var(--maint);}
-  .day-chip-more{font-size:0.58rem;color:var(--muted);font-weight:700;}
+  .bar-chip.cat-green{background:var(--green);}
+  .bar-chip.cat-yellow{background:var(--yellow-dark);}
+  .bar-chip.cat-blue{background:var(--blue);}
+  .bar-chip.cat-harvest{background:var(--harvest);}
+  .bar-chip.cat-soil{background:var(--soil);}
+  .bar-chip.cat-maint{background:var(--maint);}
 
   .cat{
     border-radius:8px;
@@ -676,7 +684,7 @@
     .legend{gap:10px 14px;padding:12px 16px;}
     .prompt-actions{flex-wrap:wrap;}
     .prompt-actions .btn-secondary{flex:1 1 auto;}
-    .cal-grid-cell{min-height:44px;font-size:0.55rem;}
+    .bar-chip, .cal-daynum-cell{font-size:0.56rem;}
   }
 
   @media print{
@@ -1741,7 +1749,8 @@
           task: rule.task,
           note: note,
           week: weekOfMonth(markerDate),
-          date: markerDate
+          date: markerDate,
+          rangeEnd: exp.markers.length > 1 ? markerDate : exp.end
         });
       });
     });
@@ -1761,6 +1770,7 @@
           note: note,
           week: weekOfMonth(markerDate),
           date: markerDate,
+          rangeEnd: exp.markers.length > 1 ? markerDate : exp.end,
           cat: GARDEN_CAT_COLOR[rule.category]
         });
       });
@@ -1949,9 +1959,13 @@
 
   var DOW_LABELS = ["S","M","T","W","T","F","S"];
 
-  // A real wall-calendar layout: day cells aligned to actual weekdays,
-  // with a small color-coded chip on each day something is due. Built
-  // for printing — exact dates, not just "sometime this month."
+  // A real wall-calendar layout: day numbers aligned to actual weekdays,
+  // with each task drawn as a bar spanning the days it's actually open
+  // for (clipped to this month), not squeezed onto a single day. A
+  // one-time succession sowing still gets a single-day bar; "transplant
+  // outdoors, 2 to 4 weeks before last frost" gets a bar you can read
+  // across that whole window. Bars that would collide share the row by
+  // stacking into additional lanes, like a normal calendar app.
   function buildDayGridHtml(cfg, todayMonth){
     var lf = state.lf, ff = state.ff;
     var gridHtml = "";
@@ -1959,15 +1973,12 @@
       var d = cfg.monthSource[i];
       var isCurrent = (i === todayMonth);
 
-      // Flatten this month's entries into day buckets, keyed by day-of-month.
-      var dayBuckets = {};
+      var rawItems = [];
       var yearForMonth = null;
       cfg.cats.forEach(function(cat){
         (d[cat] || []).forEach(function(entry){
-          var day = entry.date.getDate();
           if(yearForMonth === null) yearForMonth = entry.date.getFullYear();
-          if(!dayBuckets[day]) dayBuckets[day] = [];
-          dayBuckets[day].push({ entry: entry, cat: cfg.colorOf(cat) });
+          rawItems.push({ entry: entry, cat: cfg.colorOf(cat) });
         });
       });
       if(yearForMonth === null){
@@ -1977,25 +1988,84 @@
       var firstWeekday = new Date(yearForMonth, i, 1).getDay();
       var daysInMonth = new Date(yearForMonth, i + 1, 0).getDate();
 
+      // Clip each item's range to this month's days, and drop any whose
+      // range doesn't actually land in it (rangeEnd/date mismatched year).
+      var items = [];
+      rawItems.forEach(function(item){
+        var startDay = item.entry.date.getDate();
+        var rEnd = item.entry.rangeEnd || item.entry.date;
+        var endDay = (rEnd.getFullYear() === yearForMonth && rEnd.getMonth() === i)
+          ? Math.max(startDay, rEnd.getDate())
+          : (rEnd > item.entry.date ? daysInMonth : startDay);
+        items.push({ item: item, startDay: startDay, endDay: Math.min(endDay, daysInMonth) });
+      });
+
+      // Greedy lane assignment: earliest-starting, longest-running items
+      // get the lowest lane; a new item reuses the first lane that's
+      // already clear of it, otherwise it opens a new lane.
+      items.sort(function(a,b){ return (a.startDay - b.startDay) || ((b.endDay-b.startDay) - (a.endDay-a.startDay)); });
+      var laneEnds = [];
+      items.forEach(function(it){
+        var lane = 0;
+        while(laneEnds[lane] !== undefined && laneEnds[lane] >= it.startDay) lane++;
+        laneEnds[lane] = it.endDay;
+        it.lane = lane;
+      });
+      var laneCount = laneEnds.length;
+
+      // Build week rows: arrays of 7 day numbers (null = padding).
+      var weeks = [];
+      var cur = [];
+      for(var k=0; k<firstWeekday; k++) cur.push(null);
+      for(var day=1; day<=daysInMonth; day++){
+        cur.push(day);
+        if(cur.length === 7){ weeks.push(cur); cur = []; }
+      }
+      if(cur.length){ while(cur.length < 7) cur.push(null); weeks.push(cur); }
+
       gridHtml += '<div class="cal-grid-month' + (isCurrent ? " is-current" : "") + '">';
       gridHtml += "<h3>" + MONTHS[i] + (isCurrent ? '<span class="now-badge">Now</span>' : "") + "</h3>";
       gridHtml += '<div class="cal-grid-dow">' + DOW_LABELS.map(function(l){ return "<div>" + l + "</div>"; }).join("") + "</div>";
-      gridHtml += '<div class="cal-grid-days">';
-      for(var k=0; k<firstWeekday; k++) gridHtml += '<div class="cal-grid-cell empty"></div>';
-      for(var day=1; day<=daysInMonth; day++){
-        gridHtml += '<div class="cal-grid-cell"><div class="cal-day-num">' + day + '</div>';
-        var entries = dayBuckets[day] || [];
-        var shown = entries.slice(0, 3);
-        shown.forEach(function(item){
-          gridHtml += '<div class="day-chip cat-' + item.cat + '" title="' +
-            escapeHtml(cfg.chipTitleOf(item.entry)) + '">' + escapeHtml(cfg.chipLabelOf(item.entry)) + '</div>';
-        });
-        if(entries.length > shown.length){
-          gridHtml += '<div class="day-chip-more">+' + (entries.length - shown.length) + ' more</div>';
+
+      if(!items.length){
+        gridHtml += '<p class="empty">Nothing scheduled this month in this view.</p>';
+        gridHtml += '</div>';
+        continue;
+      }
+
+      weeks.forEach(function(week){
+        gridHtml += '<div class="cal-week">';
+        gridHtml += '<div class="cal-week-daynums">' + week.map(function(dd){
+          return dd === null ? '<div class="cal-daynum-cell pad"></div>' : '<div class="cal-daynum-cell">' + dd + '</div>';
+        }).join("") + '</div>';
+
+        for(var lane=0; lane<laneCount; lane++){
+          // Which item (if any) occupies this lane on each column of
+          // this week, then collapse consecutive matching columns into
+          // one spanning bar instead of drawing a bar per day.
+          var colItem = week.map(function(dayNum){
+            if(dayNum === null) return null;
+            return items.find(function(it){ return it.lane === lane && it.startDay <= dayNum && dayNum <= it.endDay; }) || null;
+          });
+          var laneHtml = "";
+          var hasAny = false;
+          var col = 0;
+          while(col < 7){
+            var it = colItem[col];
+            if(!it){ col++; continue; }
+            hasAny = true;
+            var runEnd = col;
+            while(runEnd + 1 < 7 && colItem[runEnd+1] === it) runEnd++;
+            laneHtml += '<div class="bar-chip cat-' + it.item.cat + '" style="grid-column:' + (col+1) + ' / ' + (runEnd+2) + '" title="' +
+              escapeHtml(cfg.chipTitleOf(it.item.entry)) + '">' + escapeHtml(cfg.chipLabelOf(it.item.entry)) + '</div>';
+            col = runEnd + 1;
+          }
+          if(hasAny) gridHtml += '<div class="cal-lane-row">' + laneHtml + '</div>';
         }
         gridHtml += '</div>';
-      }
-      gridHtml += '</div></div>';
+      });
+
+      gridHtml += '</div>';
     }
     return gridHtml;
   }
