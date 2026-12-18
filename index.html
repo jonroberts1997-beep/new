@@ -959,6 +959,96 @@
   }
 
   // ---------------------------------------------------------------
+  // NOAA NCEI climate-normals frost/freeze lookup. Unlike the raw
+  // historical-weather approach we tried before (and dropped for
+  // accuracy problems), this queries NOAA's actual 30-year climate
+  // normals — the real source most legitimate frost-date tools draw
+  // from. It's a best-effort attempt: NOAA organizes this by weather
+  // station rather than ZIP, so we search for the nearest station(s)
+  // to the geocoded coordinates and scan their normals for frost/
+  // freeze datatypes (searched by keyword rather than a hardcoded
+  // datatype ID, since that exact ID isn't something we could verify
+  // offline). Any failure — no stations, no frost data, an implausible
+  // result — resolves to null and the caller falls back to manual
+  // entry, exactly like the almanac.com attempt.
+  // ---------------------------------------------------------------
+  var NOAA_CDO_TOKEN = "KBNRlqBHyGkprOcMeXilcIvFpPbNxXEa";
+
+  function fetchNoaaJson(url, timeoutMs){
+    var controller = new AbortController();
+    var timer = setTimeout(function(){ controller.abort(); }, timeoutMs);
+    return fetch(url, { signal: controller.signal, headers: { token: NOAA_CDO_TOKEN } })
+      .then(function(resp){
+        clearTimeout(timer);
+        if(!resp.ok) return null;
+        return resp.json();
+      })
+      .catch(function(){ clearTimeout(timer); return null; });
+  }
+
+  function dayOfYearToDate(doy, year){
+    var d = new Date(year, 0, 1);
+    d.setDate(d.getDate() + Math.round(doy) - 1);
+    return d;
+  }
+
+  function fetchNoaaFrostDates(lat, lon){
+    if(lat == null || lon == null) return Promise.resolve(null);
+    var pad = 0.75;
+    var extent = (lat - pad) + "," + (lon - pad) + "," + (lat + pad) + "," + (lon + pad);
+    var stationsUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/stations?extent=" + extent +
+      "&datasetid=NORMAL_ANN&limit=20&sortfield=datacoverage&sortorder=desc";
+
+    return fetchNoaaJson(stationsUrl, 8000).then(function(stationData){
+      if(!stationData || !stationData.results || !stationData.results.length) return null;
+
+      var stations = stationData.results.slice().sort(function(a,b){
+        var da = Math.pow(a.latitude - lat, 2) + Math.pow(a.longitude - lon, 2);
+        var db = Math.pow(b.latitude - lat, 2) + Math.pow(b.longitude - lon, 2);
+        return da - db;
+      });
+
+      function tryStation(idx){
+        if(idx >= stations.length || idx >= 5) return null;
+        var st = stations[idx];
+        var dataUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=NORMAL_ANN&stationid=" +
+          encodeURIComponent(st.id) + "&startdate=2010-01-01&enddate=2010-12-31&limit=1000&units=standard";
+        return fetchNoaaJson(dataUrl, 8000).then(function(data){
+          if(!data || !data.results || !data.results.length) return tryStation(idx + 1);
+
+          var frostRows = data.results.filter(function(r){
+            return /FRST|FREEZ|FROST/i.test(r.datatype || "");
+          });
+          if(!frostRows.length) return tryStation(idx + 1);
+
+          var springVals = [], fallVals = [];
+          frostRows.forEach(function(r){
+            var val = Number(r.value);
+            if(!isFinite(val) || val < 1 || val > 366) return;
+            var d = dayOfYearToDate(val, 2010);
+            if(d.getMonth() <= 5) springVals.push(d); else fallVals.push(d);
+          });
+          if(!springVals.length || !fallVals.length) return tryStation(idx + 1);
+
+          function avgDate(dates){
+            var avgMs = dates.reduce(function(sum, d){ return sum + d.getTime(); }, 0) / dates.length;
+            return new Date(avgMs);
+          }
+          var lastFrost = avgDate(springVals);
+          var firstFrost = avgDate(fallVals);
+
+          var seasonDays = Math.round((firstFrost - lastFrost) / 86400000);
+          if(seasonDays < 20 || seasonDays > 355) return tryStation(idx + 1);
+
+          return { lastFrost: lastFrost, firstFrost: firstFrost, stationName: st.name };
+        });
+      }
+
+      return tryStation(0);
+    }).catch(function(){ return null; });
+  }
+
+  // ---------------------------------------------------------------
   // Farmers' Almanac frost date lookup attempt (blocked by CORS in
   // virtually all browsers when called client-side — we fall back to
   // manual entry when this fails, as instructed).
@@ -1076,37 +1166,47 @@
       var geocoded = results[0];
       state.location = (geocoded && geocoded.trusted) ? geocoded : null;
       var almanacResult = results[1];
+      var noaaPromise = state.location
+        ? fetchNoaaFrostDates(state.location.lat, state.location.lon)
+        : Promise.resolve(null);
 
-      loadingText.classList.add("hidden");
-      zipForm.querySelector("button[type=submit]").disabled = false;
+      return noaaPromise.then(function(noaaResult){
+        loadingText.classList.add("hidden");
+        zipForm.querySelector("button[type=submit]").disabled = false;
 
-      promptZoneChip.textContent = "Zone " + state.zone + " (detected from ZIP " + zip + ")";
-      promptLocationLine.textContent = state.location
-        ? "Near " + state.location.name + (state.location.admin1 ? ", " + state.location.admin1 : "")
-        : "";
-      frostError.textContent = "";
+        promptZoneChip.textContent = "Zone " + state.zone + " (detected from ZIP " + zip + ")";
+        promptLocationLine.textContent = state.location
+          ? "Near " + state.location.name + (state.location.admin1 ? ", " + state.location.admin1 : "")
+          : "";
+        frostError.textContent = "";
 
-      // We don't auto-estimate frost dates from historical weather data:
-      // a coarse weather-model grid misses local microclimate effects
-      // (e.g. Great Lakes moderation) badly enough to be confidently
-      // wrong in places, and a wrong-looking-right number is worse than
-      // asking. Almanac.com's own endpoint is CORS-blocked from the
-      // browser (tryFetchAlmanacFrostDates above always resolves null in
-      // practice), so manual entry is the honest, accurate path.
-      var almanacNote = document.getElementById("almanacNote");
-      if(almanacResult){
-        var displayYear = new Date().getFullYear();
-        lastFrostInput.value = toDateInputValue(new Date(displayYear, almanacResult.lastFrost.getMonth(), almanacResult.lastFrost.getDate()));
-        firstFrostInput.value = toDateInputValue(new Date(displayYear, almanacResult.firstFrost.getMonth(), almanacResult.firstFrost.getDate()));
-      } else {
-        lastFrostInput.value = "";
-        firstFrostInput.value = "";
-        almanacNote.innerHTML = "For the most accurate results, look up your frost dates at " +
-          "<a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a> and enter them below.";
-      }
-      document.getElementById("noFrostPanel").classList.add("hidden");
-      frostForm.classList.remove("hidden");
-      showScreen(promptScreen);
+        // Priority: almanac.com's own data (never actually available —
+        // CORS-blocked, kept only for completeness) > NOAA climate
+        // normals > manual entry. NOAA is a best-effort estimate from
+        // the nearest weather station with usable frost/freeze normals;
+        // it's editable, and if it ever failed to find a plausible
+        // result it would already have fallen back to null above.
+        var almanacNote = document.getElementById("almanacNote");
+        var source = almanacResult || noaaResult;
+        if(source){
+          var displayYear = new Date().getFullYear();
+          lastFrostInput.value = toDateInputValue(new Date(displayYear, source.lastFrost.getMonth(), source.lastFrost.getDate()));
+          firstFrostInput.value = toDateInputValue(new Date(displayYear, source.firstFrost.getMonth(), source.firstFrost.getDate()));
+          if(noaaResult && !almanacResult){
+            almanacNote.innerHTML = "We estimated these dates from NOAA climate normals near " +
+              escapeHtml(noaaResult.stationName) + ". Adjust them below if you know your exact dates (see " +
+              "<a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a>).";
+          }
+        } else {
+          lastFrostInput.value = "";
+          firstFrostInput.value = "";
+          almanacNote.innerHTML = "For the most accurate results, look up your frost dates at " +
+            "<a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a> and enter them below.";
+        }
+        document.getElementById("noFrostPanel").classList.add("hidden");
+        frostForm.classList.remove("hidden");
+        showScreen(promptScreen);
+      });
     });
   });
 
