@@ -3,29 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Radical Gardening — Planting Calendar</title>
+<title>Radical Gardening: Planting Calendar</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --green:#2D5A1B;
-    --green-dark:#20400f;
-    --green-light:#eaf1e5;
-    --yellow:#c8860a;
-    --yellow-light:#fbf1de;
-    --blue:#26648f;
-    --blue-light:#e7f1f9;
-    --harvest:#a84424;
-    --harvest-light:#f6e6df;
+    --forest:#24533B;
+    --forest-dark:#16331F;
+    --forest-light:#e6ede8;
+    --gold:#BF994F;
+    --gold-deep:#8C6B2F;
+    --gold-light:#f6eede;
+    --ink:#161E2A;
+    --sage:#ABC4B0;
+    --meadow:#B2C277;
+    --mist:#EEEEEE;
+    --stone:#595959;
+    --stone-light:#e7e7e7;
+    --squash:#EB9E57;
+    --clay:#D16A3C;
+    --clay-light:#f7e7dd;
+    --plum:#672B76;
+    --plum-light:#efe3f1;
     --soil:#6b4a2f;
     --soil-light:#ece3db;
-    --maint:#565f68;
-    --maint-light:#e7e9eb;
+
+    --green:var(--forest);
+    --green-dark:var(--forest-dark);
+    --green-light:var(--forest-light);
+    --yellow:var(--gold);
+    --yellow-dark:var(--gold-deep);
+    --yellow-light:var(--gold-light);
+    --blue:var(--plum);
+    --blue-light:var(--plum-light);
+    --harvest:var(--clay);
+    --harvest-light:var(--clay-light);
+    --maint:var(--stone);
+    --maint-light:var(--stone-light);
+
     --text:#232323;
     --muted:#6c6f68;
     --border:#e2e4de;
-    --bg:#f4f5f1;
-    --radius:12px;
-    --font: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --bg:#f7f6f2;
+    --radius:4px;
+    --radius-pill:999px;
+    --shadow-btn:0 2px 10px rgba(0,0,0,0.12);
+    --font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-head: 'Fraunces', Georgia, serif;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -42,7 +68,11 @@
   /* ---------- Header / Brand ---------- */
   .brand{
     text-align:center;
-    padding:36px 20px 10px;
+    padding:40px 20px 34px;
+    margin-bottom:28px;
+    border-radius:var(--radius);
+    background:radial-gradient(circle at 30% 30%, #3a7050, var(--forest) 75%);
+    box-shadow:0 4px 18px rgba(22,51,31,0.18);
   }
   .brand-row{
     display:flex;
@@ -56,17 +86,18 @@
     display:block;
   }
   .brand-name{
-    font-size:2rem;
-    font-weight:800;
-    color:var(--green);
-    letter-spacing:0.5px;
+    font-family:var(--font-head);
+    font-size:2.3rem;
+    font-weight:600;
+    color:#fff;
+    letter-spacing:0.25px;
     margin:0;
   }
   .brand-tagline{
-    color:var(--muted);
+    color:var(--sage);
     font-size:1rem;
     font-weight:500;
-    margin:6px 0 0;
+    margin:8px 0 0;
   }
   .book-call-bar{
     text-align:center;
@@ -77,16 +108,18 @@
   }
   .book-call-btn{
     display:inline-block;
-    background:var(--green);
+    background:var(--forest);
     color:#fff;
     font-weight:700;
     font-size:0.92rem;
-    padding:11px 24px;
-    border-radius:999px;
+    letter-spacing:0.25px;
+    padding:11px 26px;
+    border-radius:var(--radius-pill);
     text-decoration:none;
+    box-shadow:var(--shadow-btn);
     transition:background .15s ease;
   }
-  .book-call-btn:hover{background:var(--green-dark);}
+  .book-call-btn:hover{background:var(--forest-dark);}
 
   /* ---------- Landing screen ---------- */
   .landing-card{
@@ -129,28 +162,29 @@
   .btn{
     display:inline-block;
     border:none;
-    border-radius:8px;
-    padding:14px 28px;
+    border-radius:var(--radius-pill);
+    padding:14px 30px;
     font-size:1.02rem;
     font-weight:700;
+    letter-spacing:0.25px;
     font-family:var(--font);
     cursor:pointer;
+    box-shadow:var(--shadow-btn);
     transition:background .15s ease, transform .05s ease;
   }
   .btn-primary{
-    background:var(--green);
+    background:var(--gold-deep);
     color:#fff;
     width:100%;
     margin-top:18px;
   }
-  .btn-primary:hover{background:var(--green-dark);}
+  .btn-primary:hover{background:#6e5422;}
   .btn-primary:active{transform:scale(0.99);}
   .btn-secondary{
-    background:#fff;
-    color:var(--green);
-    border:1.5px solid var(--green);
+    background:var(--forest);
+    color:#fff;
   }
-  .btn-secondary:hover{background:var(--green-light);}
+  .btn-secondary:hover{background:var(--forest-dark);}
   .error-text{
     color:#b3261e;
     font-size:0.85rem;
@@ -207,14 +241,14 @@
   .no-frost-panel{
     margin-top:16px;
     padding:16px 18px;
-    background:var(--blue-light);
-    border:1px solid #cfe0ee;
-    border-radius:8px;
+    background:#eef3ec;
+    border:1px solid var(--sage);
+    border-radius:var(--radius);
     font-size:0.92rem;
     color:var(--text);
   }
   .no-frost-panel p{margin:0 0 10px;}
-  .no-frost-panel a{color:var(--blue);font-weight:600;}
+  .no-frost-panel a{color:var(--forest-dark);font-weight:600;}
   .no-frost-panel .prompt-actions{margin-top:10px;}
 
   /* ---------- Crop selection screen ---------- */
@@ -225,7 +259,9 @@
   }
   .crop-screen-intro h2{
     margin:0 0 8px;
-    font-size:1.5rem;
+    font-family:var(--font-head);
+    font-weight:600;
+    font-size:1.7rem;
     color:var(--green-dark);
   }
   .crop-screen-intro p{
@@ -401,7 +437,7 @@
     font-weight:700;
     margin-bottom:4px;
   }
-  .seasonal-box h2{margin:0 0 4px;font-size:1.15rem;font-weight:700;color:var(--green-dark);}
+  .seasonal-box h2{margin:0 0 4px;font-family:var(--font-head);font-size:1.4rem;font-weight:600;color:var(--green-dark);}
   .seasonal-box .season-subtitle{font-style:italic;color:var(--muted);margin:0 0 12px;font-size:0.95rem;}
   .seasonal-box ul{margin:0;padding-left:20px;font-size:0.92rem;}
   .seasonal-box li{margin-bottom:6px;}
@@ -509,7 +545,7 @@
     margin-bottom:4px;
   }
   .cat-green .cat-label{color:var(--green-dark);}
-  .cat-yellow .cat-label{color:var(--yellow);}
+  .cat-yellow .cat-label{color:var(--yellow-dark);}
   .cat-blue .cat-label{color:var(--blue);}
   .cat-harvest .cat-label{color:var(--harvest);}
   .cat-soil .cat-label{color:var(--soil);}
@@ -525,7 +561,7 @@
     padding:26px 28px;
     margin-top:28px;
   }
-  .checklist-box h2{margin:0 0 4px;font-size:1.15rem;font-weight:700;color:var(--green-dark);}
+  .checklist-box h2{margin:0 0 4px;font-family:var(--font-head);font-size:1.4rem;font-weight:600;color:var(--green-dark);}
   .checklist-box .checklist-intro{font-style:italic;color:var(--muted);margin:0 0 14px;font-size:0.92rem;}
   .checklist-box ul{margin:0;padding-left:20px;font-size:0.92rem;}
   .checklist-box li{margin-bottom:10px;line-height:1.5;}
@@ -540,14 +576,16 @@
   .action-bar .btn{min-width:170px;}
   .btn-outline{
     background:#fff;
-    color:var(--green);
-    border:1.5px solid var(--green);
+    color:var(--forest);
+    border:1.5px solid var(--forest);
+    box-shadow:none;
   }
-  .btn-outline:hover{background:var(--green-light);}
+  .btn-outline:hover{background:var(--forest-light);}
   .btn-ghost{
     background:transparent;
     color:var(--muted);
     border:1.5px solid var(--border);
+    box-shadow:none;
   }
   .btn-ghost:hover{border-color:var(--muted);color:var(--text);}
 
@@ -559,15 +597,23 @@
   }
 
   @media (max-width:640px){
-    .brand-name{font-size:1.6rem;}
+    .wrap{padding:16px 14px 50px;}
+    .brand{padding:30px 16px 26px;margin-bottom:20px;}
+    .brand-name{font-size:1.7rem;}
     .brand-logo{height:48px;}
     .landing-card,.prompt-card{padding:26px 20px;}
     .summary-top{flex-direction:column;align-items:flex-start;}
     .calendar-grid{grid-template-columns:1fr;}
     .action-bar .btn{width:100%;}
+    .action-bar .btn{min-width:0;}
     .crop-checkbox-grid{grid-template-columns:repeat(2, 1fr);}
     .crop-screen-actions .btn{width:100%;}
     .crop-level-card{padding:18px 16px;}
+    .task-toggle{justify-content:center;}
+    .toggle-btn{flex:1 1 auto;padding:9px 10px;font-size:0.78rem;}
+    .legend{gap:10px 14px;padding:12px 16px;}
+    .prompt-actions{flex-wrap:wrap;}
+    .prompt-actions .btn-secondary{flex:1 1 auto;}
   }
 
   @media print{
@@ -637,7 +683,7 @@
       <p class="no-frost-link"><a href="#" id="noFrostLink">My area doesn't really get frost →</a></p>
 
       <div class="no-frost-panel hidden" id="noFrostPanel">
-        <p>This calendar is built around frost dates, so it isn't a good fit for frost-free or near-frost-free climates like South Florida — the whole planting rhythm there runs on dry season / wet season, not frost.</p>
+        <p>This calendar is built around frost dates, so it isn't a good fit for frost-free or near-frost-free climates like South Florida. The whole planting rhythm there runs on dry season and wet season, not frost.</p>
         <p>For a calendar built for your area, check out the <a href="https://www.ufseeds.com/pages/florida-vegetable-planting-calendar#schedule" target="_blank" rel="noopener">Florida Vegetable Planting Calendar</a>.</p>
         <div class="prompt-actions">
           <button type="button" class="btn btn-secondary" id="backToZipBtnFromNoFrost">Start Over</button>
@@ -651,7 +697,7 @@
   <section id="cropScreen" class="hidden">
     <div class="crop-screen-intro">
       <h2>Choose Your Crops</h2>
-      <p>Pick what you'll actually eat. Start at the Foundation and Meal Makers — your staples — then add extras from there.</p>
+      <p>Pick what you'll actually eat. Start at the Foundation and Meal Makers, your staples, then add extras from there.</p>
     </div>
     <form id="cropForm" novalidate>
       <div id="cropLevelsContainer"></div>
@@ -711,11 +757,11 @@
 
       <div class="checklist-box">
         <h2>The Thriving Garden Checklist</h2>
-        <p class="checklist-intro">Not a to-do list — a way of seeing.</p>
+        <p class="checklist-intro">Not a to-do list. A way of seeing.</p>
         <ul>
           <li>Walk regularly and look closely. A garden you walk through three times a week reveals problems while they're small and easy to fix. A garden you visit once a week or less surprises you with problems that have already gotten out of hand.</li>
-          <li>Mix annual herbs and flowers into your vegetable plantings. Basil, dill, cilantro, marigolds, nasturtiums — these attract beneficial insects that prey on the pests that eat your crops. A monoculture of vegetables is an invitation for problems; a diverse planting is a working ecosystem.</li>
-          <li>Allow some vegetable crops to flower. When a carrot or a cilantro plant bolts and flowers, it becomes one of the best sources of food for beneficial insects in your whole garden. Not every bolting plant is a failure — some are doing important work.</li>
+          <li>Mix annual herbs and flowers into your vegetable plantings. Basil, dill, cilantro, marigolds, nasturtiums. These attract beneficial insects that prey on the pests that eat your crops. A monoculture of vegetables is an invitation for problems; a diverse planting is a working ecosystem.</li>
+          <li>Allow some vegetable crops to flower. When a carrot or a cilantro plant bolts and flowers, it becomes one of the best sources of food for beneficial insects in your whole garden. Not every bolting plant is a failure. Some are doing important work.</li>
           <li>Let perennial herbs flower. Thyme, oregano, sage, and chives in flower are pollinator magnets and pest-predator habitat. Don't deadhead everything.</li>
           <li>Grow your most important crops in more than one location where possible. If a pest or disease hits one bed, it won't wipe out your entire supply.</li>
           <li>Allow a patch of nettles or grasses to grow wild somewhere at the edge of your garden if you can. This is habitat for beneficial insects and the ecology that makes a garden self-regulating over time.</li>
@@ -736,7 +782,7 @@
     </div>
   </section>
 
-  <footer class="app-footer no-print">Radical Gardening — planting calendar built for your local frost dates.</footer>
+  <footer class="app-footer no-print">Radical Gardening: planting calendar built for your local frost dates.</footer>
 </div>
 
 <script>
@@ -870,10 +916,10 @@
   var SEASONAL_PHASES = [
     { months:[11,0,1], title:"Winter (Dec–Feb)", subtitle:"Plan and Build", tasks:[
       "Grow and manage your cool-season crops.",
-      "Review last season and write your plan — your planting calendar for the year ahead.",
+      "Review last season and write your plan: your planting calendar for the year ahead.",
       "Order seeds and tools, and source materials.",
       "Build beds and infrastructure.",
-      "Start your first seeds indoors in January — a surprising number of crops begin now.",
+      "Start your first seeds indoors in January. A surprising number of crops begin now.",
       "Winter is the first season of the garden year."
     ]},
     { months:[2,3,4], title:"Spring (Mar–May)", subtitle:"Plant and Establish", tasks:[
@@ -888,14 +934,14 @@
       "Harvest every 2 to 3 days.",
       "Liquid-feed fruiting crops every 2 weeks to a month.",
       "Walk the garden at least weekly for pests and disease.",
-      "Sow fall crops in July and early August — brassicas, roots, and greens.",
+      "Sow fall crops in July and early August: brassicas, roots, and greens.",
       "Make simple preserves as surplus arrives.",
       "Sow fall crops in the middle of summer, or you miss the window."
     ]},
     { months:[8,9,10], title:"Autumn (Sep–Nov)", subtitle:"Store and Restore", tasks:[
-      "Harvest and cure storage crops — potatoes, winter squash, onions, dried beans.",
+      "Harvest and cure storage crops: potatoes, winter squash, onions, dried beans.",
       "Plant garlic and save seed from your best plants.",
-      "Clear spent crops and sow cover crops or top-dress right away — don't leave beds bare.",
+      "Clear spent crops and sow cover crops or top-dress right away. Don't leave beds bare.",
       "Mulch before winter and write your season notes while they're fresh.",
       "Continue to manage and plant the last of your fall crops and overwintered crops.",
       "What you do in autumn decides how easy spring is."
@@ -1313,19 +1359,19 @@
   var WNC_SCHEDULE = [
     // ---- December: the garden year begins with alliums ----
     { crops:["Onions","Leeks"], cat:"green", date:wd(2023,11,3),
-      note:"Starting alliums this early gives them the long growing season they need — they're slow from seed, so the earlier the better." },
+      note:"Starting alliums this early gives them the long growing season they need. They're slow from seed, so the earlier the better." },
 
     // ---- January ----
     { crops:["Celery","Broccoli","Kale","Cabbage","Collards"], cat:"green", date:wd(2024,0,3),
-      note:"Celery is slow from seed — start now for late-spring transplanting. Cole crops started now are ready to plant out in early March. Continue sowing onions and leeks." },
+      note:"Celery is slow from seed, so start now for late-spring transplanting. Cole crops started now are ready to plant out in early March. Continue sowing onions and leeks." },
 
     // ---- February ----
     { crops:["Swiss Chard","Spinach","Onions"], cat:"green", date:wd(2024,1,1), note:null },
     { crops:["Lettuce"], cat:"green", date:wd(2024,1,2),
-      note:"First of 3 to 5 plantings through the season — succession sow every 3 to 4 weeks for continuous harvest." },
+      note:"First of 3 to 5 plantings through the season. Succession sow every 3 to 4 weeks for continuous harvest." },
     { crops:["Parsley","Cilantro","Dill","Turnips","Fennel"], cat:"green", date:wd(2024,1,2), note:null },
     { crops:["Eggplant","Peppers"], cat:"green", frost:fr("lf",-9),
-      note:"Peppers and eggplant need a long head start — 8 to 10 weeks before last frost. Start them by the end of February at the latest." },
+      note:"Peppers and eggplant need a long head start: 8 to 10 weeks before last frost. Start them by the end of February at the latest." },
     { crops:["Potatoes"], cat:"maint", date:wd(2024,1,3),
       note:"Chit (pre-sprout) seed potatoes indoors in a cool, bright spot before planting out in March." },
 
@@ -1333,16 +1379,16 @@
     { crops:["Broccoli","Kale","Cabbage","Collards"], cat:"yellow", date:wd(2024,2,1), note:null },
     { crops:["Shelling Peas","Beets"], cat:"green", date:wd(2024,2,1), note:null },
     { crops:["Shelling Peas","Carrots","Beets","Spinach","Lettuce","Onions","Dill"], cat:"blue", date:wd(2024,2,1),
-      note:"All frost-tolerant — direct sow as soon as the soil is workable." },
+      note:"All frost-tolerant. Direct sow as soon as the soil is workable." },
     { crops:["Tomatoes"], cat:"green", frost:fr("lf",-7),
-      note:"Tomatoes go in 6 to 8 weeks before last frost — mid-March for a May 1 last frost. Anything started in January or February is getting ready to transplant." },
+      note:"Tomatoes go in 6 to 8 weeks before last frost: mid-March for a May 1 last frost. Anything started in January or February is getting ready to transplant." },
     { crops:["Parsley","Celery","Swiss Chard","Onions","Lettuce"], cat:"yellow", date:wd(2024,2,4), note:null },
     { crops:["Potatoes"], cat:"blue", date:wd(2024,2,4), note:"First early varieties." },
 
     // ---- April ----
     { crops:["Okra","Leeks"], cat:"green", date:wd(2024,3,1), note:null },
     { crops:["Basil"], cat:"green", frost:fr("lf",-4.5),
-      note:"Basil needs warmth — don't rush it outside. Start it 4 to 5 weeks before last frost." },
+      note:"Basil needs warmth. Don't rush it outside. Start it 4 to 5 weeks before last frost." },
     { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,1),
       note:"Start slips: set tubers in water or soil. They take 4 to 6 weeks to be ready for planting." },
     { crops:["Sweet Potatoes"], cat:"maint", date:wd(2024,3,3), note:"Take cuttings from established slips." },
@@ -1354,7 +1400,7 @@
     { crops:["Green Beans","Dry Beans","Zucchini","Winter Squash","Cucumbers","Corn","Watermelon","Cantaloupe"], cat:"blue", frost:fr("lf",1.5),
       note:"This is your main warm-season direct-sow window." },
     { crops:["Peppers","Eggplant"], cat:"yellow", frost:fr("lf",3),
-      note:"Do not rush peppers and eggplant outside — they stall in cold soil and never fully recover. Warm soil matters as much as air temperature." },
+      note:"Do not rush peppers and eggplant outside. They stall in cold soil and never fully recover. Warm soil matters as much as air temperature." },
 
     // ---- June ----
     { crops:["Sweet Potatoes"], cat:"yellow", frost:fr("lf",6), note:"Slips go in once soil is reliably warm." },
@@ -1362,7 +1408,7 @@
 
     // ---- July: the most commonly missed window ----
     { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"green", frost:fr("ff",-13),
-      note:"This is the most commonly missed window in a garden. Starting fall brassicas now for an October harvest is the key to extending your season — if you miss this window your garden dies in September." },
+      note:"This is the most commonly missed window in a garden. Starting fall brassicas now for an October harvest is the key to extending your season. If you miss this window, your garden dies in September." },
 
     // ---- August: your second spring ----
     { crops:["Broccoli","Kale","Cabbage","Cauliflower","Swiss Chard","Collards"], cat:"yellow", frost:fr("ff",-9),
@@ -1370,9 +1416,9 @@
 
     // ---- October ----
     { crops:["Garlic"], cat:"blue", date:wd(2024,9,1),
-      note:"Plant garlic 4 to 6 weeks before the ground freezes. It establishes roots before winter and produces a full harvest the following July — one of the highest-return, lowest-effort things you can do in the garden." },
+      note:"Plant garlic 4 to 6 weeks before the ground freezes. It establishes roots before winter and produces a full harvest the following July, one of the highest-return, lowest-effort things you can do in the garden." },
     { crops:["Potatoes","Winter Squash","Onions","Dry Beans"], cat:"harvest", date:wd(2024,9,3),
-      note:"Harvest and cure storage crops as they mature — carrots and parsnip-type roots are often sweeter after a frost." },
+      note:"Harvest and cure storage crops as they mature. Carrots and parsnip-type roots are often sweeter after a frost." },
 
     // ---- November ----
     { crops:["Shelling Peas"], cat:"blue", date:wd(2024,10,1),
@@ -1386,7 +1432,7 @@
     { crops:["Potatoes","Winter Squash","Onions","Garlic","Dry Beans"], cat:"harvest", date:wd(2024,11,2),
       note:"Store and preserve what you've harvested." },
     { crops:[], cat:"maint", date:wd(2024,11,3),
-      note:"Plan next year — review your journal honestly (what worked, what didn't), order seeds, and update your calendar." },
+      note:"Plan next year. Review your journal honestly (what worked, what didn't), order seeds, and update your calendar." },
 
     // ---- Soil work & maintenance, drawn from the seasonal rhythm ----
     { crops:[], cat:"soil", date:wd(2024,1,1), note:"Top-dress beds with compost before planting begins." },
@@ -1505,7 +1551,7 @@
         {cat:"blue", date:weeksBefore(ff,16), note:"Direct sow for a fall harvest (needs ~110 days)"}
       ]},
       { crops:["Ginger","Turmeric"], items:[
-        {cat:"blue", date:weeksAfter(lf,3), note:"Plant rhizomes once soil is warm (needs a long warm season — best in mild-winter climates)"}
+        {cat:"blue", date:weeksAfter(lf,3), note:"Plant rhizomes once soil is warm (needs a long warm season, best in mild-winter climates)"}
       ]},
       { crops:quickGreens, items:[
         {cat:"blue", date:weeksBefore(lf,5), note:"Direct sow (4–6 wks before last frost)"}
@@ -1524,16 +1570,16 @@
         {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost"}
       ]},
       { crops:["Nasturtium","Marigolds","Zinnias","Borage","Sunflowers"], items:[
-        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost — easy, pollinator-friendly"}
+        {cat:"blue", date:weeksAfter(lf,0.5), note:"Direct sow after last frost. Easy and pollinator-friendly"}
       ]},
       { crops:["Calendula","Chamomile"], items:[
         {cat:"blue", date:weeksBefore(lf,4), note:"Direct sow (cool-season annual, ~4 wks before last frost)"}
       ]},
       { crops:["Lemongrass"], items:[
-        {cat:"yellow", date:weeksAfter(lf,1), note:"Transplant outdoors after last frost (tender perennial — treat as annual in cold climates)"}
+        {cat:"yellow", date:weeksAfter(lf,1), note:"Transplant outdoors after last frost (tender perennial, treat as annual in cold climates)"}
       ]},
       { crops:["Strawberries"], items:[
-        {cat:"blue", date:weeksBefore(lf,2), note:"Plant crowns (perennial — plant once, harvest for years)"}
+        {cat:"blue", date:weeksBefore(lf,2), note:"Plant crowns (perennial, plant once, harvest for years)"}
       ]}
     ];
 
@@ -1551,10 +1597,10 @@
     var lateCap = weeksBefore(ff,10);
     addSuccession(["Tomatoes","Basil","Tulsi Basil"], "yellow", weeksAfter(lf,3),
       weeksAfter(lf,8) < lateCap ? weeksAfter(lf,8) : lateCap, 3,
-      "Still time to transplant if you're running behind — they'll just mature a bit later");
+      "Still time to transplant if you're running behind. They'll just mature a bit later");
     addSuccession(["Peppers","Eggplant"], "yellow", weeksAfter(lf,5),
       weeksAfter(lf,10) < lateCap ? weeksAfter(lf,10) : lateCap, 3,
-      "Still time to transplant if you're running behind — they'll just mature a bit later");
+      "Still time to transplant if you're running behind. They'll just mature a bit later");
 
     // ---- Succession sowings: same crop, planted every few weeks
     // across the season so nothing planted in May stops there, and
@@ -1578,7 +1624,7 @@
     addSuccession(rootCrops, "blue", weeksBefore(ff,10), weeksBefore(ff,6), 2,
       "Direct sow again for a fall crop (succession every 2 wks)");
     addSuccession(["Cilantro"], "blue", weeksAfter(lf,2), weeksBefore(ff,8), 3,
-      "Direct sow more (succession every 3 wks — bolts quickly in heat)");
+      "Direct sow more (succession every 3 wks, bolts quickly in heat)");
 
     // A second potato planting for a fall crop, only if there's enough
     // season left for it to mature (~10 wks) after it goes in.
@@ -1626,7 +1672,7 @@
 
   function entryLine(entry){
     var weekPart = entry.week ? "Week " + entry.week + ": " : "";
-    var notePart = entry.note ? " — " + escapeHtml(entry.note) : "";
+    var notePart = entry.note ? ". " + escapeHtml(entry.note) : "";
     return "<strong>" + weekPart + escapeHtml(entry.crops) + "</strong>" + notePart;
   }
 
@@ -1640,11 +1686,11 @@
     }).join("");
 
     // Highlight box
-    hlTitle.textContent = "What to do this month — " + MONTHS[todayMonth];
+    hlTitle.textContent = "What to do this month: " + MONTHS[todayMonth];
     var cur = monthData[todayMonth];
     var curHasAny = activeCats.some(function(cat){ return cur[cat].length; });
     if(!curHasAny){
-      hlBody.innerHTML = '<p class="hl-empty">Nothing scheduled this month in this view — a good time for weeding, watering, and harvesting.</p>';
+      hlBody.innerHTML = '<p class="hl-empty">Nothing scheduled this month in this view. A good time for weeding, watering, and harvesting.</p>';
     } else {
       var html = '<div class="hl-cats">';
       activeCats.forEach(function(cat){
@@ -1694,18 +1740,18 @@
   // produces a plain, clean, reliably-paginated text document instead.
   // ---------------------------------------------------------------
   var MONTH_ONE_LINERS = [
-    "Deep winter sowing — alliums, celery, and the first cole crops go in under lights.",
-    "Peak indoor-sowing season — peppers, eggplant, and a wave of cool-season starts.",
-    "The busiest sowing month of the year — tomatoes go in, brassicas go out.",
-    "Transition month — sweet potato slips, okra, and the last indoor starts before the big outdoor push.",
-    "Main warm-season planting window — the garden goes all-in after last frost.",
-    "Settling into summer — sweet potatoes go out, a second corn planting staggers the harvest.",
-    "The most commonly missed window — sow fall brassicas now or lose the season.",
-    "Your second spring — cool-season crops sown now carry through autumn.",
+    "Deep winter sowing. Alliums, celery, and the first cole crops go in under lights.",
+    "Peak indoor-sowing season. Peppers, eggplant, and a wave of cool-season starts.",
+    "The busiest sowing month of the year. Tomatoes go in, brassicas go out.",
+    "Transition month. Sweet potato slips, okra, and the last indoor starts before the big outdoor push.",
+    "Main warm-season planting window. The garden goes all-in after last frost.",
+    "Settling into summer. Sweet potatoes go out, a second corn planting staggers the harvest.",
+    "The most commonly missed window. Sow fall brassicas now or lose the season.",
+    "Your second spring. Cool-season crops sown now carry through autumn.",
     "Heavy harvest month, with the last outdoor sowings before nights turn cold.",
     "Plant garlic, and harvest and cure storage crops before hard frost.",
-    "Close out the season — harvest, cure, store, and get cover crops and overwintering peas in.",
-    "The garden year begins again — long-season alliums go in while you plan ahead."
+    "Close out the season. Harvest, cure, store, and get cover crops and overwintering peas in.",
+    "The garden year begins again. Long-season alliums go in while you plan ahead."
   ];
 
   function buildPdfDocument(){
@@ -1720,8 +1766,8 @@
     var TEXT = [35, 35, 35];
     var MUTED = [108, 111, 104];
     var CAT_COLOR = {
-      green: [45, 90, 27], yellow: [163, 105, 10], blue: [38, 100, 143],
-      harvest: [168, 68, 36], soil: [107, 74, 47], maint: [86, 95, 104]
+      green: [36, 83, 59], yellow: [140, 107, 47], blue: [103, 43, 118],
+      harvest: [209, 106, 60], soil: [107, 74, 47], maint: [89, 89, 89]
     };
 
     function setColor(rgb){ doc.setTextColor(rgb[0], rgb[1], rgb[2]); }
@@ -1816,7 +1862,7 @@
         y += 13;
 
         weekEntries.forEach(function(we){
-          var label = we.entry.crops + (we.entry.note ? " — " + we.entry.note : "");
+          var label = we.entry.crops + (we.entry.note ? ". " + we.entry.note : "");
           var lines = doc.splitTextToSize(label, contentWidth - 20);
           lines.forEach(function(line, li){
             ensureSpace(12);
