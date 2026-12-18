@@ -1088,16 +1088,26 @@
   // ---------------------------------------------------------------
   var NOAA_CDO_TOKEN = "KBNRlqBHyGkprOcMeXilcIvFpPbNxXEa";
 
+  // Reports *why* a call failed (network/CORS block vs. a plain HTTP
+  // error vs. success) instead of collapsing every failure to null, so
+  // a failed auto-fill can tell the client something more useful than
+  // "didn't work" without anyone needing to open the browser console.
   function fetchNoaaJson(url, timeoutMs){
     var controller = new AbortController();
     var timer = setTimeout(function(){ controller.abort(); }, timeoutMs);
     return fetch(url, { signal: controller.signal, headers: { token: NOAA_CDO_TOKEN } })
       .then(function(resp){
         clearTimeout(timer);
-        if(!resp.ok) return null;
-        return resp.json();
+        if(!resp.ok) return { ok:false, reason:"http-" + resp.status };
+        return resp.json().then(function(json){ return { ok:true, data: json }; });
       })
-      .catch(function(){ clearTimeout(timer); return null; });
+      .catch(function(){
+        clearTimeout(timer);
+        // A CORS block and an offline network both surface here as a
+        // generic rejected fetch; browsers deliberately don't expose
+        // which one it was to page JS, so "network" covers both.
+        return { ok:false, reason:"network" };
+      });
   }
 
   function dayOfYearToDate(doy, year){
@@ -1106,15 +1116,24 @@
     return d;
   }
 
+  // Returns { ok:true, lastFrost, firstFrost, stationName } on success,
+  // or { ok:false, reason } on failure, where reason is one of:
+  // "no-location" (ZIP didn't geocode), "network" (fetch itself failed,
+  // most likely NOAA's API not allowing direct browser requests), an
+  // "http-NNN" status, "no-stations" (none near this location), or
+  // "no-frost-data" (nearby stations exist but none had usable
+  // frost/freeze normals within 5 tries).
   function fetchNoaaFrostDates(lat, lon){
-    if(lat == null || lon == null) return Promise.resolve(null);
+    if(lat == null || lon == null) return Promise.resolve({ ok:false, reason:"no-location" });
     var pad = 0.75;
     var extent = (lat - pad) + "," + (lon - pad) + "," + (lat + pad) + "," + (lon + pad);
     var stationsUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/stations?extent=" + extent +
       "&datasetid=NORMAL_ANN&limit=20&sortfield=datacoverage&sortorder=desc";
 
-    return fetchNoaaJson(stationsUrl, 8000).then(function(stationData){
-      if(!stationData || !stationData.results || !stationData.results.length) return null;
+    return fetchNoaaJson(stationsUrl, 8000).then(function(res){
+      if(!res.ok) return { ok:false, reason: res.reason };
+      var stationData = res.data;
+      if(!stationData || !stationData.results || !stationData.results.length) return { ok:false, reason:"no-stations" };
 
       var stations = stationData.results.slice().sort(function(a,b){
         var da = Math.pow(a.latitude - lat, 2) + Math.pow(a.longitude - lon, 2);
@@ -1123,11 +1142,13 @@
       });
 
       function tryStation(idx){
-        if(idx >= stations.length || idx >= 5) return null;
+        if(idx >= stations.length || idx >= 5) return { ok:false, reason:"no-frost-data" };
         var st = stations[idx];
         var dataUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=NORMAL_ANN&stationid=" +
           encodeURIComponent(st.id) + "&startdate=2010-01-01&enddate=2010-12-31&limit=1000&units=standard";
-        return fetchNoaaJson(dataUrl, 8000).then(function(data){
+        return fetchNoaaJson(dataUrl, 8000).then(function(res2){
+          if(!res2.ok) return tryStation(idx + 1);
+          var data = res2.data;
           if(!data || !data.results || !data.results.length) return tryStation(idx + 1);
 
           var frostRows = data.results.filter(function(r){
@@ -1154,12 +1175,12 @@
           var seasonDays = Math.round((firstFrost - lastFrost) / 86400000);
           if(seasonDays < 20 || seasonDays > 355) return tryStation(idx + 1);
 
-          return { lastFrost: lastFrost, firstFrost: firstFrost, stationName: st.name };
+          return { ok:true, lastFrost: lastFrost, firstFrost: firstFrost, stationName: st.name };
         });
       }
 
       return tryStation(0);
-    }).catch(function(){ return null; });
+    }).catch(function(){ return { ok:false, reason:"network" }; });
   }
 
   // ---------------------------------------------------------------
@@ -1283,7 +1304,17 @@
       var almanacResult = results[1];
       var noaaPromise = state.location
         ? fetchNoaaFrostDates(state.location.lat, state.location.lon)
-        : Promise.resolve(null);
+        : Promise.resolve({ ok:false, reason:"no-location" });
+
+      // Human-readable, on-screen reason for a failed auto-fill, so a
+      // client (or Jon) can tell what went wrong without ever opening
+      // the browser console.
+      var NOAA_FAIL_REASON = {
+        "no-location": "we couldn't pin down your location from that ZIP code",
+        "network": "we couldn't reach NOAA's climate data from this browser just now",
+        "no-stations": "NOAA doesn't have a weather station with climate normals near your ZIP code",
+        "no-frost-data": "the nearest NOAA stations didn't have usable frost-date records"
+      };
 
       return noaaPromise.then(function(noaaResult){
         loadingText.classList.add("hidden");
@@ -1299,15 +1330,14 @@
         // CORS-blocked, kept only for completeness) > NOAA climate
         // normals > manual entry. NOAA is a best-effort estimate from
         // the nearest weather station with usable frost/freeze normals;
-        // it's editable, and if it ever failed to find a plausible
-        // result it would already have fallen back to null above.
+        // it's editable.
         var almanacNote = document.getElementById("almanacNote");
-        var source = almanacResult || noaaResult;
+        var source = almanacResult || (noaaResult.ok ? noaaResult : null);
         if(source){
           var displayYear = new Date().getFullYear();
           lastFrostInput.value = toDateInputValue(new Date(displayYear, source.lastFrost.getMonth(), source.lastFrost.getDate()));
           firstFrostInput.value = toDateInputValue(new Date(displayYear, source.firstFrost.getMonth(), source.firstFrost.getDate()));
-          if(noaaResult && !almanacResult){
+          if(noaaResult.ok && !almanacResult){
             almanacNote.innerHTML = "We estimated these dates from NOAA climate normals near " +
               escapeHtml(noaaResult.stationName) + ". Adjust them below if you know your exact dates (see " +
               "<a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a>).";
@@ -1315,8 +1345,9 @@
         } else {
           lastFrostInput.value = "";
           firstFrostInput.value = "";
-          almanacNote.innerHTML = "For the most accurate results, look up your frost dates at " +
-            "<a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a> and enter them below.";
+          var why = NOAA_FAIL_REASON[noaaResult.reason] || "we couldn't auto-fill your dates";
+          almanacNote.innerHTML = "We couldn't auto-fill your frost dates (" + escapeHtml(why) + "). " +
+            "Look them up at <a href=\"https://www.almanac.com/gardening/frostdates\" target=\"_blank\" rel=\"noopener\">almanac.com/gardening/frostdates</a> and enter them below.";
         }
         document.getElementById("noFrostPanel").classList.add("hidden");
         frostForm.classList.remove("hidden");
