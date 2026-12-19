@@ -1098,7 +1098,13 @@
   // result — resolves to null and the caller falls back to manual
   // entry, exactly like the almanac.com attempt.
   // ---------------------------------------------------------------
-  var NOAA_CDO_TOKEN = "KBNRlqBHyGkprOcMeXilcIvFpPbNxXEa";
+  // NOAA's own API refuses direct browser requests (no CORS header),
+  // so this calls a small proxy Jon deploys himself (see DEPLOY.md,
+  // sent alongside this file) that holds the real NOAA token server
+  // side and adds the CORS header a browser needs. Empty until the
+  // proxy exists; the lookup short-circuits to manual entry until
+  // it's filled in.
+  var NOAA_PROXY_BASE = "";
 
   // Reports *why* a call failed (network/CORS block vs. a plain HTTP
   // error vs. success) instead of collapsing every failure to null, so
@@ -1107,7 +1113,7 @@
   function fetchNoaaJson(url, timeoutMs){
     var controller = new AbortController();
     var timer = setTimeout(function(){ controller.abort(); }, timeoutMs);
-    return fetch(url, { signal: controller.signal, headers: { token: NOAA_CDO_TOKEN } })
+    return fetch(url, { signal: controller.signal })
       .then(function(resp){
         clearTimeout(timer);
         if(!resp.ok) return { ok:false, reason:"http-" + resp.status };
@@ -1137,9 +1143,10 @@
   // frost/freeze normals within 5 tries).
   function fetchNoaaFrostDates(lat, lon){
     if(lat == null || lon == null) return Promise.resolve({ ok:false, reason:"no-location" });
+    if(!NOAA_PROXY_BASE) return Promise.resolve({ ok:false, reason:"no-proxy" });
     var pad = 0.75;
     var extent = (lat - pad) + "," + (lon - pad) + "," + (lat + pad) + "," + (lon + pad);
-    var stationsUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/stations?extent=" + extent +
+    var stationsUrl = NOAA_PROXY_BASE + "/stations?extent=" + extent +
       "&datasetid=NORMAL_ANN&limit=20&sortfield=datacoverage&sortorder=desc";
 
     return fetchNoaaJson(stationsUrl, 8000).then(function(res){
@@ -1156,7 +1163,7 @@
       function tryStation(idx){
         if(idx >= stations.length || idx >= 5) return { ok:false, reason:"no-frost-data" };
         var st = stations[idx];
-        var dataUrl = "https://www.ncei.noaa.gov/cdo-web/api/v2/data?datasetid=NORMAL_ANN&stationid=" +
+        var dataUrl = NOAA_PROXY_BASE + "/data?datasetid=NORMAL_ANN&stationid=" +
           encodeURIComponent(st.id) + "&startdate=2010-01-01&enddate=2010-12-31&limit=1000&units=standard";
         return fetchNoaaJson(dataUrl, 8000).then(function(res2){
           if(!res2.ok) return tryStation(idx + 1);
@@ -1323,6 +1330,7 @@
       // the browser console.
       var NOAA_FAIL_REASON = {
         "no-location": "we couldn't pin down your location from that ZIP code",
+        "no-proxy": "the NOAA lookup isn't set up yet",
         "network": "we couldn't reach NOAA's climate data from this browser just now",
         "no-stations": "NOAA doesn't have a weather station with climate normals near your ZIP code",
         "no-frost-data": "the nearest NOAA stations didn't have usable frost-date records"
