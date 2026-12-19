@@ -493,6 +493,10 @@
     grid-template-columns:repeat(auto-fill, minmax(255px, 1fr));
     gap:16px;
   }
+  .calendar-grid.day-grid-mode{
+    grid-template-columns:1fr;
+    gap:20px;
+  }
   .month-card{
     background:#fff;
     border:1px solid var(--border);
@@ -527,7 +531,7 @@
     background:#fff;
     border:1px solid var(--border);
     border-radius:var(--radius);
-    padding:14px 14px 16px;
+    padding:18px 20px 22px;
     break-inside:avoid;
   }
   .cal-grid-month.is-current{
@@ -535,66 +539,66 @@
     box-shadow:0 2px 12px rgba(45,90,27,0.15);
   }
   .cal-grid-month h3{
-    margin:0 0 8px;
-    font-size:1.05rem;
-    font-weight:700;
+    margin:0 0 12px;
+    font-family:var(--font-head);
+    font-size:1.3rem;
+    font-weight:600;
     color:var(--green-dark);
     display:flex;
     align-items:center;
-    gap:8px;
+    gap:10px;
   }
   .cal-grid-dow{
     display:grid;
     grid-template-columns:repeat(7,1fr);
-    gap:2px;
-    font-size:0.62rem;
+    font-size:0.72rem;
     font-weight:700;
+    letter-spacing:0.04em;
     text-transform:uppercase;
     color:var(--muted);
     text-align:center;
-    margin-bottom:3px;
+    padding-bottom:6px;
   }
   .cal-week{
-    border-top:1px solid var(--border);
-    padding-top:3px;
-    margin-top:3px;
-  }
-  .cal-week:first-of-type{border-top:none;margin-top:0;padding-top:0;}
-  .cal-week-daynums{
     display:grid;
     grid-template-columns:repeat(7,1fr);
-    gap:2px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    overflow:hidden;
+    margin-bottom:6px;
+    background:var(--border);
+    gap:1px;
   }
+  .cal-week:last-child{margin-bottom:0;}
   .cal-daynum-cell{
+    background:#fbfbf9;
     font-weight:700;
     color:var(--muted);
-    font-size:0.62rem;
-    text-align:center;
-    padding:1px 0;
+    font-size:0.78rem;
+    text-align:right;
+    padding:5px 7px 4px;
   }
-  .cal-lane-row{
-    display:grid;
-    grid-template-columns:repeat(7,1fr);
-    gap:2px;
-    margin-top:1px;
-  }
+  .cal-daynum-cell.pad{background:#fff;}
+  .cal-week-fill{background:#fff;min-height:6px;}
   .bar-chip{
-    border-radius:3px;
-    padding:1px 4px;
-    line-height:1.5;
+    border-radius:4px;
+    margin:0 2px 3px;
+    padding:3px 7px;
+    line-height:1.3;
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
     color:#fff;
     font-weight:600;
-    font-size:0.62rem;
+    font-size:0.72rem;
+    background-color:#fff;
   }
-  .bar-chip.cat-green{background:var(--green);}
-  .bar-chip.cat-yellow{background:var(--yellow-dark);}
-  .bar-chip.cat-blue{background:var(--blue);}
-  .bar-chip.cat-harvest{background:var(--harvest);}
-  .bar-chip.cat-soil{background:var(--soil);}
-  .bar-chip.cat-maint{background:var(--maint);}
+  .bar-chip.cat-green{background-color:var(--green);}
+  .bar-chip.cat-yellow{background-color:var(--yellow-dark);}
+  .bar-chip.cat-blue{background-color:var(--blue);}
+  .bar-chip.cat-harvest{background-color:var(--harvest);}
+  .bar-chip.cat-soil{background-color:var(--soil);}
+  .bar-chip.cat-maint{background-color:var(--maint);}
 
   .cat{
     border-radius:8px;
@@ -1927,6 +1931,7 @@
     }
 
     viewModeBtn.textContent = state.viewMode === "list" ? "Switch to Calendar View" : "Switch to List View";
+    calendarGrid.classList.toggle("day-grid-mode", state.viewMode === "calendar");
     calendarGrid.innerHTML = state.viewMode === "list" ? buildListGridHtml(cfg, merged, todayMonth) : buildDayGridHtml(cfg, todayMonth);
   }
 
@@ -2034,10 +2039,17 @@
       }
 
       weeks.forEach(function(week){
-        gridHtml += '<div class="cal-week">';
-        gridHtml += '<div class="cal-week-daynums">' + week.map(function(dd){
-          return dd === null ? '<div class="cal-daynum-cell pad"></div>' : '<div class="cal-daynum-cell">' + dd + '</div>';
-        }).join("") + '</div>';
+        // A single unified grid per week (day numbers + every lane),
+        // with white backgrounds on every cell against the week's own
+        // background color, so the 1px gap between cells reads as thin
+        // calendar gridlines — a spanning bar just overlays several
+        // columns of that gridline, exactly like a real calendar app.
+        var cellHtml = "";
+        week.forEach(function(dd, col){
+          cellHtml += dd === null
+            ? '<div class="cal-daynum-cell pad" style="grid-row:1;grid-column:' + (col+1) + '"></div>'
+            : '<div class="cal-daynum-cell" style="grid-row:1;grid-column:' + (col+1) + '">' + dd + '</div>';
+        });
 
         for(var lane=0; lane<laneCount; lane++){
           // Which item (if any) occupies this lane on each column of
@@ -2047,22 +2059,23 @@
             if(dayNum === null) return null;
             return items.find(function(it){ return it.lane === lane && it.startDay <= dayNum && dayNum <= it.endDay; }) || null;
           });
-          var laneHtml = "";
-          var hasAny = false;
           var col = 0;
           while(col < 7){
             var it = colItem[col];
-            if(!it){ col++; continue; }
-            hasAny = true;
+            if(!it){
+              cellHtml += '<div class="cal-week-fill" style="grid-row:' + (lane+2) + ';grid-column:' + (col+1) + '"></div>';
+              col++;
+              continue;
+            }
             var runEnd = col;
             while(runEnd + 1 < 7 && colItem[runEnd+1] === it) runEnd++;
-            laneHtml += '<div class="bar-chip cat-' + it.item.cat + '" style="grid-column:' + (col+1) + ' / ' + (runEnd+2) + '" title="' +
+            cellHtml += '<div class="bar-chip cat-' + it.item.cat + '" style="grid-row:' + (lane+2) + ';grid-column:' +
+              (col+1) + ' / ' + (runEnd+2) + '" title="' +
               escapeHtml(cfg.chipTitleOf(it.item.entry)) + '">' + escapeHtml(cfg.chipLabelOf(it.item.entry)) + '</div>';
             col = runEnd + 1;
           }
-          if(hasAny) gridHtml += '<div class="cal-lane-row">' + laneHtml + '</div>';
         }
-        gridHtml += '</div>';
+        gridHtml += '<div class="cal-week">' + cellHtml + '</div>';
       });
 
       gridHtml += '</div>';
