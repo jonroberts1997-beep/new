@@ -1992,6 +1992,14 @@
   // outdoors, 2 to 4 weeks before last frost" gets a bar you can read
   // across that whole window. Bars that would collide share the row by
   // stacking into additional lanes, like a normal calendar app.
+  // Every crop/task sharing a category is the same color in the legend,
+  // so with a lot of crops selected a one-lane-per-crop layout turned
+  // into a wall of same-colored bars stacked a dozen deep. Instead this
+  // gives each CATEGORY one fixed row for the whole month (so there are
+  // never more than 6 rows in Crop Calendar view, however many crops are
+  // selected) and lists every crop active that category that day inside
+  // the one bar, splitting into a new bar only where the exact set of
+  // crops changes — still day-accurate, just not one lane per crop.
   function buildDayGridHtml(cfg, todayMonth){
     var lf = state.lf, ff = state.ff;
     var gridHtml = "";
@@ -1999,12 +2007,10 @@
       var d = cfg.monthSource[i];
       var isCurrent = (i === todayMonth);
 
-      var rawItems = [];
       var yearForMonth = null;
       cfg.cats.forEach(function(cat){
         (d[cat] || []).forEach(function(entry){
           if(yearForMonth === null) yearForMonth = entry.date.getFullYear();
-          rawItems.push({ entry: entry, cat: cfg.colorOf(cat) });
         });
       });
       if(yearForMonth === null){
@@ -2014,30 +2020,28 @@
       var firstWeekday = new Date(yearForMonth, i, 1).getDay();
       var daysInMonth = new Date(yearForMonth, i + 1, 0).getDate();
 
-      // Clip each item's range to this month's days, and drop any whose
-      // range doesn't actually land in it (rangeEnd/date mismatched year).
-      var items = [];
-      rawItems.forEach(function(item){
-        var startDay = item.entry.date.getDate();
-        var rEnd = item.entry.rangeEnd || item.entry.date;
-        var endDay = (rEnd.getFullYear() === yearForMonth && rEnd.getMonth() === i)
-          ? Math.max(startDay, rEnd.getDate())
-          : (rEnd > item.entry.date ? daysInMonth : startDay);
-        items.push({ item: item, startDay: startDay, endDay: Math.min(endDay, daysInMonth) });
+      // Clip each entry's range to this month's days, grouped by category.
+      var byCat = {};
+      var anyItems = false;
+      cfg.cats.forEach(function(cat){
+        var arr = [];
+        (d[cat] || []).forEach(function(entry){
+          anyItems = true;
+          var startDay = entry.date.getDate();
+          var rEnd = entry.rangeEnd || entry.date;
+          var endDay = (rEnd.getFullYear() === yearForMonth && rEnd.getMonth() === i)
+            ? Math.max(startDay, rEnd.getDate())
+            : (rEnd > entry.date ? daysInMonth : startDay);
+          arr.push({ entry: entry, startDay: startDay, endDay: Math.min(endDay, daysInMonth) });
+        });
+        if(arr.length) byCat[cat] = arr;
       });
 
-      // Greedy lane assignment: earliest-starting, longest-running items
-      // get the lowest lane; a new item reuses the first lane that's
-      // already clear of it, otherwise it opens a new lane.
-      items.sort(function(a,b){ return (a.startDay - b.startDay) || ((b.endDay-b.startDay) - (a.endDay-a.startDay)); });
-      var laneEnds = [];
-      items.forEach(function(it){
-        var lane = 0;
-        while(laneEnds[lane] !== undefined && laneEnds[lane] >= it.startDay) lane++;
-        laneEnds[lane] = it.endDay;
-        it.lane = lane;
-      });
-      var laneCount = laneEnds.length;
+      // Fixed row per category for the whole month, in the legend's own
+      // order, so (say) Direct Sow is always the same row every week.
+      var rowCats = cfg.cats.filter(function(cat){ return byCat[cat]; });
+      var catRow = {};
+      rowCats.forEach(function(cat, idx){ catRow[cat] = idx + 2; });
 
       // Build week rows: arrays of 7 day numbers (null = padding).
       var weeks = [];
@@ -2053,18 +2057,13 @@
       gridHtml += "<h3>" + MONTHS[i] + (isCurrent ? '<span class="now-badge">Now</span>' : "") + "</h3>";
       gridHtml += '<div class="cal-grid-dow">' + DOW_LABELS.map(function(l){ return "<div>" + l + "</div>"; }).join("") + "</div>";
 
-      if(!items.length){
+      if(!anyItems){
         gridHtml += '<p class="empty">Nothing scheduled this month in this view.</p>';
         gridHtml += '</div>';
         continue;
       }
 
       weeks.forEach(function(week){
-        // A single unified grid per week (day numbers + every lane),
-        // with white backgrounds on every cell against the week's own
-        // background color, so the 1px gap between cells reads as thin
-        // calendar gridlines — a spanning bar just overlays several
-        // columns of that gridline, exactly like a real calendar app.
         var cellHtml = "";
         week.forEach(function(dd, col){
           cellHtml += dd === null
@@ -2072,30 +2071,52 @@
             : '<div class="cal-daynum-cell" style="grid-row:1;grid-column:' + (col+1) + '">' + dd + '</div>';
         });
 
-        for(var lane=0; lane<laneCount; lane++){
-          // Which item (if any) occupies this lane on each column of
-          // this week, then collapse consecutive matching columns into
-          // one spanning bar instead of drawing a bar per day.
-          var colItem = week.map(function(dayNum){
+        rowCats.forEach(function(cat){
+          var items = byCat[cat];
+          // Which entries are active, on this category's row, on each
+          // day of this week.
+          var dayList = week.map(function(dayNum){
             if(dayNum === null) return null;
-            return items.find(function(it){ return it.lane === lane && it.startDay <= dayNum && dayNum <= it.endDay; }) || null;
+            return items.filter(function(it){ return it.startDay <= dayNum && dayNum <= it.endDay; });
           });
           var col = 0;
           while(col < 7){
-            var it = colItem[col];
-            if(!it){
-              cellHtml += '<div class="cal-week-fill" style="grid-row:' + (lane+2) + ';grid-column:' + (col+1) + '"></div>';
+            var list = dayList[col];
+            if(!list || !list.length){
+              if(week[col] !== null){
+                cellHtml += '<div class="cal-week-fill" style="grid-row:' + catRow[cat] + ';grid-column:' + (col+1) + '"></div>';
+              }
               col++;
               continue;
             }
+            // Collapse consecutive days into one bar only while the
+            // exact set of active crops stays the same; a changing
+            // lineup (even within the same category) starts a new bar.
+            var names = [], titles = [], seen = {};
+            list.forEach(function(it){
+              if(!seen[it.entry.crop || it.entry.task]){
+                seen[it.entry.crop || it.entry.task] = true;
+                names.push(cfg.chipLabelOf(it.entry));
+                titles.push(cfg.chipTitleOf(it.entry));
+              }
+            });
+            var key = names.slice().sort().join("|");
             var runEnd = col;
-            while(runEnd + 1 < 7 && colItem[runEnd+1] === it) runEnd++;
-            cellHtml += '<div class="bar-chip cat-' + it.item.cat + '" style="grid-row:' + (lane+2) + ';grid-column:' +
-              (col+1) + ' / ' + (runEnd+2) + '" title="' +
-              escapeHtml(cfg.chipTitleOf(it.item.entry)) + '">' + escapeHtml(cfg.chipLabelOf(it.item.entry)) + '</div>';
+            while(runEnd + 1 < 7){
+              var nextList = dayList[runEnd + 1];
+              if(!nextList || !nextList.length) break;
+              var nextNames = {};
+              nextList.forEach(function(it){ nextNames[cfg.chipLabelOf(it.entry)] = true; });
+              var nextKey = Object.keys(nextNames).sort().join("|");
+              if(nextKey !== key) break;
+              runEnd++;
+            }
+            cellHtml += '<div class="bar-chip cat-' + cfg.colorOf(cat) + '" style="grid-row:' + catRow[cat] + ';grid-column:' +
+              (col+1) + ' / ' + (runEnd+2) + '" title="' + escapeHtml(titles.join("\n")) + '">' +
+              escapeHtml(names.join(", ")) + '</div>';
             col = runEnd + 1;
           }
-        }
+        });
         gridHtml += '<div class="cal-week">' + cellHtml + '</div>';
       });
 
