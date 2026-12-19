@@ -635,10 +635,11 @@
   }
   .cal-daynum-cell.pad{background:#fff;}
   .cal-week-fill{background:#fff;min-height:6px;}
+  .cal-week-fill.row-alt{background:#fafaf7;}
   .bar-chip{
     border-radius:4px;
-    margin:0 2px 3px;
-    padding:3px 7px;
+    margin:0 2px 5px;
+    padding:4px 7px;
     line-height:1.3;
     white-space:nowrap;
     overflow:hidden;
@@ -961,7 +962,7 @@
     { level:4, title:"Flavor Makers", subtitle:"Small space. Big impact.",
       crops:["Parsley","Basil","Cilantro","Dill","Fennel","Celery","Ginger","Turmeric"] },
     { level:5, title:"Soul Crops", subtitle:"Joy and fun.",
-      crops:["Lemongrass","Tulsi Basil","Marigolds","Nasturtium","Calendula","Chamomile","Zinnias","Strawberries","Borage","Sunflowers"] }
+      crops:["Lemongrass","Tulsi Basil","Marigolds","Nasturtium","Calendula","Chamomile","Zinnias","Borage","Sunflowers"] }
   ];
 
   function allCropNames(){
@@ -1706,12 +1707,6 @@
     {crop:"Zinnias",task:"Sow indoors",cat:"green",anchor:"lf",weeks:-4,window:1,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"About 4 weeks before setting out; do not start too early"},
     {crop:"Zinnias",task:"Transplant outdoors",cat:"yellow",anchor:"lf",weeks:1,window:2,repeat:null,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"About 1 week after last frost"},
     {crop:"Zinnias",task:"Direct sow",cat:"blue",anchor:"lf",weeks:1,window:8,repeat:3,spacing:"12 in (30 cm)",dtm:"60 to 70 to bloom",notes:"Sow a few rounds for blooms until frost"},
-    {crop:"Strawberries",task:"Remove winter mulch",cat:"soil",anchor:"lf",weeks:-4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Pull it back as growth starts; keep it handy for frost nights"},
-    {crop:"Strawberries",task:"Plant bare-root crowns",cat:"blue",anchor:"lf",weeks:-4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Dormant crowns go in early spring; crown at soil level"},
-    {crop:"Strawberries",task:"Pinch off first-year flowers (June-bearers)",cat:"maint",anchor:"lf",weeks:0,window:6,repeat:1,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Builds strong plants for next year"},
-    {crop:"Strawberries",task:"Harvest (June-bearers)",cat:"harvest",anchor:"lf",weeks:5,window:5,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Pick ripe berries every 1 to 2 days"},
-    {crop:"Strawberries",task:"Renovate bed after harvest",cat:"maint",anchor:"lf",weeks:10,window:2,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"Mow leaves, thin plants, narrow rows, then feed"},
-    {crop:"Strawberries",task:"Mulch with straw for winter",cat:"soil",anchor:"ff",weeks:4,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"fruit the year after planting",notes:"After several frosts, once plants are dormant"},
     {crop:"Borage",task:"Direct sow",cat:"blue",anchor:"lf",weeks:-2,window:3,repeat:null,spacing:"18 in (45 cm)",dtm:"50 to 60 to bloom",notes:"Does not like being transplanted; self sows"},
     {crop:"Sunflowers",task:"Direct sow",cat:"blue",anchor:"lf",weeks:1,window:10,repeat:3,spacing:"12 in (30 cm)",dtm:"70 to 90",notes:"After last frost. Your calendar had May wk 2 to Jul wk 2."},
     {crop:"Cabbage",task:"Sow indoors (spring) (Brussels sprouts timing)",cat:"green",anchor:"lf",weeks:-9,window:2,repeat:null,spacing:"24 in (60 cm)",dtm:"90 to 110",notes:"4 to 6 weeks before setting out. Your calendar had Jan wk 3-4."},
@@ -2125,8 +2120,9 @@
             : '<div class="cal-daynum-cell" style="grid-row:1;grid-column:' + (col+1) + '">' + dd + '</div>';
         });
 
-        rowCats.forEach(function(cat){
+        rowCats.forEach(function(cat, catIdx){
           var items = byCat[cat];
+          var rowAltClass = (catIdx % 2 === 1) ? " row-alt" : "";
           // Which entries are active, on this category's row, on each
           // day of this week.
           var dayList = week.map(function(dayNum){
@@ -2138,7 +2134,7 @@
             var list = dayList[col];
             if(!list || !list.length){
               if(week[col] !== null){
-                cellHtml += '<div class="cal-week-fill" style="grid-row:' + catRow[cat] + ';grid-column:' + (col+1) + '"></div>';
+                cellHtml += '<div class="cal-week-fill' + rowAltClass + '" style="grid-row:' + catRow[cat] + ';grid-column:' + (col+1) + '"></div>';
               }
               col++;
               continue;
@@ -2165,9 +2161,19 @@
               if(nextKey !== key) break;
               runEnd++;
             }
+            // A narrow bar (few days wide) has little room to show a
+            // long comma list, so cutting names off mid-word with an
+            // ellipsis hid real information. Instead, show as many full
+            // names as the bar's width can fit cleanly and summarize
+            // the rest as "+N more"; the hover title always has the
+            // complete list.
+            var spanDays = runEnd - col + 1;
+            var maxNames = spanDays <= 1 ? 1 : (spanDays === 2 ? 2 : (spanDays === 3 ? 3 : names.length));
+            var shown = names.length > maxNames ? names.slice(0, maxNames) : names;
+            var label = escapeHtml(shown.join(", ")) + (names.length > shown.length ? " +" + (names.length - shown.length) + " more" : "");
             cellHtml += '<div class="bar-chip cat-' + cfg.colorOf(cat) + '" style="grid-row:' + catRow[cat] + ';grid-column:' +
               (col+1) + ' / ' + (runEnd+2) + '" title="' + escapeHtml(titles.join("\n")) + '">' +
-              escapeHtml(names.join(", ")) + '</div>';
+              label + '</div>';
             col = runEnd + 1;
           }
         });
