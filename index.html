@@ -1240,13 +1240,19 @@
           // live station: ANN-TMIN-PRBLST-T32FP## is the probability of
           // the LaST spring freeze at 32°F, and ANN-TMIN-PRBFST-T32FP##
           // is the probability of the FirST fall freeze at 32°F, each
-          // suffixed with a probability level (FP10..FP90). FP50 (the
-          // 50/50 median date) is the standard "average frost date"
-          // figure almanacs quote, so that's the one this looks for;
-          // if a station happens to be missing it, the next FP level
-          // out from 50 is close enough to use instead.
+          // suffixed with a probability level (FP10..FP90).
+          //
+          // FP50 is the literal 50/50 median: in half of the last 30
+          // years, frost actually continued past that "last frost"
+          // date (confirmed against a real station: Kenosha, WI's
+          // FP50 last-frost date of Apr 19 is a true coin flip, while
+          // its FP20 date of Apr 29 reflects only a 20% chance of
+          // frost after that point). FP20 is used here instead, for a
+          // real safety margin on both ends of the season rather than
+          // a bare average; if a station is missing it, the next level
+          // out is close enough to use instead.
           function findByDatatype(prefix){
-            var fpOrder = [50,40,60,30,70,20,80,10,90];
+            var fpOrder = [20,30,10,40,50,60,70,80,90];
             for(var i=0;i<fpOrder.length;i++){
               var dt = prefix + "FP" + fpOrder[i];
               var row = data.results.find(function(r){ return r.datatype === dt; });
@@ -1437,7 +1443,8 @@
           firstFrostInput.value = toDateInputValue(new Date(displayYear, source.firstFrost.getMonth(), source.firstFrost.getDate()));
           if(noaaResult.ok && !almanacResult){
             almanacNote.innerHTML = "We estimated these dates from NOAA climate normals near " +
-              escapeHtml(noaaResult.stationName) + ". Adjust them below in Step 2 if you know your exact dates.";
+              escapeHtml(noaaResult.stationName) + ", with a safety margin built in (not just the bare average, which still " +
+              "sees frost about half the time). Adjust them below in Step 2 if you know your exact dates.";
           }
         } else {
           var why = NOAA_FAIL_REASON[noaaResult.reason] || "we couldn't auto-fill your dates";
