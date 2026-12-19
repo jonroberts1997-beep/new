@@ -1174,26 +1174,35 @@
           var data = res2.data;
           if(!data || !data.results || !data.results.length) return tryStation(idx + 1);
 
-          var frostRows = data.results.filter(function(r){
-            return /FRST|FREEZ|FROST/i.test(r.datatype || "");
-          });
-          if(!frostRows.length) return tryStation(idx + 1);
-
-          var springVals = [], fallVals = [];
-          frostRows.forEach(function(r){
-            var val = Number(r.value);
-            if(!isFinite(val) || val < 1 || val > 366) return;
-            var d = dayOfYearToDate(val, 2010);
-            if(d.getMonth() <= 5) springVals.push(d); else fallVals.push(d);
-          });
-          if(!springVals.length || !fallVals.length) return tryStation(idx + 1);
-
-          function avgDate(dates){
-            var avgMs = dates.reduce(function(sum, d){ return sum + d.getTime(); }, 0) / dates.length;
-            return new Date(avgMs);
+          // NOAA's real datatype codes for these, confirmed against a
+          // live station: ANN-TMIN-PRBLST-T32FP## is the probability of
+          // the LaST spring freeze at 32°F, and ANN-TMIN-PRBFST-T32FP##
+          // is the probability of the FirST fall freeze at 32°F, each
+          // suffixed with a probability level (FP10..FP90). FP50 (the
+          // 50/50 median date) is the standard "average frost date"
+          // figure almanacs quote, so that's the one this looks for;
+          // if a station happens to be missing it, the next FP level
+          // out from 50 is close enough to use instead.
+          function findByDatatype(prefix){
+            var fpOrder = [50,40,60,30,70,20,80,10,90];
+            for(var i=0;i<fpOrder.length;i++){
+              var dt = prefix + "FP" + fpOrder[i];
+              var row = data.results.find(function(r){ return r.datatype === dt; });
+              if(row) return row;
+            }
+            return null;
           }
-          var lastFrost = avgDate(springVals);
-          var firstFrost = avgDate(fallVals);
+
+          var lastRow = findByDatatype("ANN-TMIN-PRBLST-T32");
+          var firstRow = findByDatatype("ANN-TMIN-PRBFST-T32");
+          if(!lastRow || !firstRow) return tryStation(idx + 1);
+
+          var lastVal = Number(lastRow.value), firstVal = Number(firstRow.value);
+          if(!isFinite(lastVal) || lastVal < 1 || lastVal > 366 ||
+             !isFinite(firstVal) || firstVal < 1 || firstVal > 366) return tryStation(idx + 1);
+
+          var lastFrost = dayOfYearToDate(lastVal, 2010);
+          var firstFrost = dayOfYearToDate(firstVal, 2010);
 
           var seasonDays = Math.round((firstFrost - lastFrost) / 86400000);
           if(seasonDays < 20 || seasonDays > 355) return tryStation(idx + 1);
