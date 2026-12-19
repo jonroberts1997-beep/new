@@ -1104,12 +1104,11 @@
   // entry, exactly like the almanac.com attempt.
   // ---------------------------------------------------------------
   // NOAA's own API refuses direct browser requests (no CORS header),
-  // so this calls a small proxy Jon deploys himself (see DEPLOY.md,
-  // sent alongside this file) that holds the real NOAA token server
-  // side and adds the CORS header a browser needs. Empty until the
-  // proxy exists; the lookup short-circuits to manual entry until
-  // it's filled in.
-  var NOAA_PROXY_BASE = "";
+  // so this calls a small Cloudflare Worker proxy instead (see
+  // noaa-proxy/worker.js) that holds the real NOAA token server side
+  // and adds the CORS header a browser needs. If this is ever blank,
+  // the lookup short-circuits straight to manual entry.
+  var NOAA_PROXY_BASE = "https://radical-gardening-noaa-proxy.jonroberts1997.workers.dev";
 
   // Reports *why* a call failed (network/CORS block vs. a plain HTTP
   // error vs. success) instead of collapsing every failure to null, so
